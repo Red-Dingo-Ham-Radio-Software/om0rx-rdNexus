@@ -7,7 +7,7 @@ function GitChecked {
     return $result
 }
 $origin=GitChecked remote get-url origin
-if($origin -ne 'https://github.com/oliverbross/OM0RX-xNexus.git'){throw 'Unexpected fork origin'}
+if($origin -ne 'https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus.git'){throw 'Unexpected fork origin'}
 if((GitChecked remote get-url upstream) -ne 'https://github.com/kd9taw/Nexus.git'){throw 'Unexpected upstream'}
 $pin=Get-Content (Join-Path $repo 'docs/xlog/UPSTREAM.json') -Raw | ConvertFrom-Json
 GitChecked fetch upstream main

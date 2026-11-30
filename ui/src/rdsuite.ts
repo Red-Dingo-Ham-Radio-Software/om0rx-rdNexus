@@ -13,7 +13,7 @@ export const SUPPORT_EMAIL = 'oliver@om0rx.com'
 export const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}`
 export const RDSUITE_URL = 'https://rdsuite.om0rx.com'
 /** rdNexus is GPL-3.0 and its source stays public. */
-export const SOURCE_URL = 'https://github.com/oliverbross/OM0RX-xNexus'
+export const SOURCE_URL = 'https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus'
 /** The operator guide, in the public source repository. */
 export const USER_GUIDE_URL = `${SOURCE_URL}/tree/main/docs/guide`
 /** The upstream program rdNexus is based on. */

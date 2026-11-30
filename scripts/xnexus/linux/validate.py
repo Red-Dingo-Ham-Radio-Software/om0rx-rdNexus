@@ -205,7 +205,7 @@ def main():
     if resolved != args.source:
         parser.error("source identity mismatch")
     remote = capture(["git", "-C", str(repo), "remote", "get-url", "origin"])
-    if remote not in ("https://github.com/oliverbross/OM0RX-xNexus.git", "git@github.com:oliverbross/OM0RX-xNexus.git"):
+    if remote not in ("https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus.git", "git@github.com:Red-Dingo-Ham-Radio-Software/om0rx-rdNexus.git"):
         parser.error("Only the OM0RX-xNexus fork is accepted")
     volume = "xnexus-linux-" + args.source[:16]
     plan = {"source": args.source, "phase": args.phase, "execute": args.execute,

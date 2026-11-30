@@ -48,11 +48,11 @@ describe('About rdNexus', () => {
     await waitFor(() => expect(screen.getByText('Version 2.0.0')).toBeTruthy())
     fireEvent.click(screen.getByText('oliver@om0rx.com'))
     fireEvent.click(screen.getByText('Nexus by KD9TAW'))
-    fireEvent.click(screen.getByText('https://github.com/oliverbross/OM0RX-xNexus'))
+    fireEvent.click(screen.getByText('https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus'))
     expect(opened).toEqual([
       'mailto:oliver@om0rx.com',
       'https://github.com/kd9taw/Nexus',
-      'https://github.com/oliverbross/OM0RX-xNexus',
+      'https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus',
     ])
     expect(document.body.textContent).toContain('GPL-3.0')
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
@@ -109,7 +109,7 @@ describe('Help menu: the rdSuite entries', () => {
     const onOpenAbout = vi.fn()
     for (const [label, url] of [
       ['Support (e-mail)', 'mailto:oliver@om0rx.com'],
-      ['User guide', 'https://github.com/oliverbross/OM0RX-xNexus/tree/main/docs/guide'],
+      ['User guide', 'https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus/tree/main/docs/guide'],
       ['rdSuite website', 'https://rdsuite.om0rx.com'],
     ]) {
       openHelp(onOpenAbout)

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 case "$2" in
-  https://github.com/oliverbross/OM0RX-xNexus.git|git@github.com:oliverbross/OM0RX-xNexus.git) ;;
+  https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus.git|git@github.com:Red-Dingo-Ham-Radio-Software/om0rx-rdNexus.git) ;;
   *) echo 'Refusing push outside OM0RX-xNexus' >&2; exit 1 ;;
 esac
 while read local_ref local_sha remote_ref remote_sha; do

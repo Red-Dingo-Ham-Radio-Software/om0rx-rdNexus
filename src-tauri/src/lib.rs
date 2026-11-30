@@ -51625,7 +51625,7 @@ async fn install_beta_update(_state: tauri::State<'_, BetaUpdateState>) -> Resul
 }
 
 /// Only an explicit operator request opens the fork's release page.
-const DOWNLOAD_PAGE_URL: &str = "https://github.com/oliverbross/OM0RX-xNexus/releases";
+const DOWNLOAD_PAGE_URL: &str = "https://github.com/Red-Dingo-Ham-Radio-Software/rdSuite/releases";
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]

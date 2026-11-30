@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   contract-ui:
-    if: github.repository == 'oliverbross/OM0RX-xNexus'
+    if: github.repository == 'Red-Dingo-Ham-Radio-Software/om0rx-rdNexus'
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +32,7 @@ jobs:
       - run: npm --prefix ui ci
       - run: npm --prefix ui run build
   desktop:
-    if: github.repository == 'oliverbross/OM0RX-xNexus'
+    if: github.repository == 'Red-Dingo-Ham-Radio-Software/om0rx-rdNexus'
     strategy:
       fail-fast: false
       matrix:
@@ -58,7 +58,7 @@ jobs:
           echo "PKG_CONFIG_PATH=$(brew --prefix)/lib/pkgconfig" >> "$GITHUB_ENV"
       - run: cargo check --locked --manifest-path src-tauri/Cargo.toml --features radio --all-targets
   windows-desktop:
-    if: github.repository == 'oliverbross/OM0RX-xNexus'
+    if: github.repository == 'Red-Dingo-Ham-Radio-Software/om0rx-rdNexus'
     runs-on: windows-2025
     timeout-minutes: 90
     steps:

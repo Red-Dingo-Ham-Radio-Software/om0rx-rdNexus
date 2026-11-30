@@ -21,7 +21,7 @@ assert_source() {
   [[ "$(git -C "$repo" branch --show-current)" = main ]] || die 'Build only from main.'
   origin=$(git -C "$repo" remote get-url origin)
   case "$origin" in
-    https://github.com/oliverbross/OM0RX-xNexus.git|git@github.com:oliverbross/OM0RX-xNexus.git) ;;
+    https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus.git|git@github.com:Red-Dingo-Ham-Radio-Software/om0rx-rdNexus.git) ;;
     *) die 'Origin must be the authorized OM0RX-xNexus fork.' ;;
   esac
   [[ "$(git -C "$repo" rev-parse HEAD)" = "$expected" ]] || die 'HEAD is not the expected reviewed source.'

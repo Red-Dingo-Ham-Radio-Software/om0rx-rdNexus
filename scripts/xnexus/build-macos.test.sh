@@ -23,7 +23,7 @@ git -C "$fixture/source" config user.email oliverbross@users.noreply.github.com
 printf '{"version":"1.24.1-xlog.1"}\n' > "$fixture/source/src-tauri/tauri.conf.json"
 git -C "$fixture/source" add src-tauri/tauri.conf.json
 git -C "$fixture/source" commit -qm 'Synthetic build guard fixture'
-git -C "$fixture/source" remote add origin https://github.com/oliverbross/OM0RX-xNexus.git
+git -C "$fixture/source" remote add origin https://github.com/Red-Dingo-Ham-Radio-Software/om0rx-rdNexus.git
 revision=$(git -C "$fixture/source" rev-parse HEAD)
 git -C "$fixture/source" update-ref refs/remotes/origin/main "$revision"
 assert_source "$fixture/source" "$revision" 1.24.1-xlog.1
