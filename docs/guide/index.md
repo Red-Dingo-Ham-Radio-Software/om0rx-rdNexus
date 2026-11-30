@@ -6,6 +6,11 @@
 <!-- higher up carries an anchor (cw.md#macros), which does not claim the slot. -->
 <!-- House rules for editing the guide: docs/manual-style-guide.md -->
 
+> **rdNexus** (formerly OM0RX-xNexus) is part of rdSuite by OM0RX
+> (https://rdsuite.om0rx.com; support oliver@om0rx.com). It is based on Nexus by
+> KD9TAW (GPL-3.0), so this guide, which is the Nexus guide, calls the program
+> Nexus throughout. Everything it describes applies to rdNexus.
+
 Nexus is a free, open-source ham radio workstation for Windows, macOS, Linux and
 Raspberry Pi that puts the whole station — digital, phone, CW, satellites,
 propagation, DX chasing, logging, and awards — into one app. This guide is the

@@ -2036,6 +2036,12 @@ Copyright (C) 2026 OM0RX, GPL-3.0-only, and are identified in Git history. The
 fork adds no third-party source. Exact desktop dependency notices are generated
 with scripts/gen-rust-licenses.py and bundled in resources/rust/THIRD-PARTY.txt.
 
+From version 2.0.0 (30 November 2026) the derivative is named **rdNexus**, part
+of rdSuite by OM0RX (https://rdsuite.om0rx.com). It remains a GPL-3.0-only
+derivative of Nexus by KD9TAW, its source stays public at
+https://github.com/oliverbross/OM0RX-xNexus, and all upstream copyright and
+attribution in this file and in COPYING are unchanged.
+
 
 ## Fork Windows installer template
 

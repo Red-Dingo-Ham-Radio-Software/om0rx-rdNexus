@@ -1,13 +1,24 @@
-# OM0RX-xNexus
+# rdNexus by OM0RX
 
-Derivative of [KD9TAW's Nexus](https://github.com/kd9taw/Nexus) for OM0RX's
-station. It is full upstream Nexus with its own name, data folders and version
-(`1.25.0-xlog.N`), so it installs beside upstream Nexus without sharing settings,
-plus CS and DS columns (call and DXCC status in your own Nexus log, in xLog's
-codes and colours) in the Call Roster and Band Activity, and the native-Windows
-build and installer tooling under `scripts/xnexus/`.
+**rdNexus** (formerly OM0RX-xNexus) is part of **rdSuite**, ham radio software
+developed by Oliver OM0RX (https://rdsuite.om0rx.com). Support:
+oliver@om0rx.com.
 
-It works beside OM0RX-xLog as an ordinary WSJT-X-style client: Nexus reports each
+rdNexus is **based on [Nexus by KD9TAW](https://github.com/kd9taw/Nexus)** and,
+like Nexus, is free software under the GNU General Public License, version 3
+(`GPL-3.0-only`; see [COPYING](COPYING) and [NOTICE](NOTICE)). Its source code
+stays public in this repository.
+
+It is full upstream Nexus with its own name, data folders and version (2.0.0
+onward; earlier fork builds were `1.25.0-xlog.N`), so it installs beside upstream
+Nexus without sharing settings, plus CS and DS columns (call and DXCC status in
+your own Nexus log, in xLog's codes and colours) in the Call Roster and Band
+Activity, and the native-Windows build and installer tooling under
+`scripts/xnexus/`. The rename kept every internal identifier (bundle identifier
+`sk.om0rx.xnexus`, data folders, keychain service names, ports), so an existing
+OM0RX-xNexus installation keeps its settings and logbook.
+
+It works beside rdLog (OM0RX-xLog) as an ordinary WSJT-X-style client: Nexus reports each
 logged contact over its WSJT-X UDP API, and xLog's sync agent feeds new xLog
 contacts to Nexus's contact port. See [docs/xlog/README.md](docs/xlog/README.md).
 Upstream history and attribution are preserved; this is not an upstream Nexus

@@ -133,7 +133,7 @@ const navButton = (label: string) =>
 describe('Conditions says "(formerly Connect)" on its tooltip and the window title, and nowhere else', () => {
   it("the window's title and the tooltip carry it; the announcement, the button and the feature's label do not", async () => {
     await boot('connect')
-    expect(document.title).toBe('Conditions (formerly Connect) — Nexus')
+    expect(document.title).toBe('Conditions (formerly Connect) — rdNexus')
     expect(said(), 'the "now on" announcement').toContain('Conditions')
     expect(said().filter((s) => s.includes('formerly')), 'an announcement with the note').toEqual([])
     const button = navButton('Conditions')
@@ -144,7 +144,7 @@ describe('Conditions says "(formerly Connect)" on its tooltip and the window tit
 
   it("control: another screen's title is its label, as before", async () => {
     await boot('spots')
-    expect(document.title).toBe(`${featureById('spots')!.label} — Nexus`)
+    expect(document.title).toBe(`${featureById('spots')!.label} — rdNexus`)
     expect(said()).toContain(featureById('spots')!.label)
   }, BUDGET)
 })

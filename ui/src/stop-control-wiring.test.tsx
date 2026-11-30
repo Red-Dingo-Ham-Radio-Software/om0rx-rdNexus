@@ -875,7 +875,7 @@ const ESC_SCREENS: EscScreen[] = [
 ]
 
 /** The window's title on `view`: its label, but Conditions' title still says "(formerly Connect)". */
-const titleOn = (view: View) => `${view === 'connect' ? EN['features.connect.windowTitle'] : featureById(view)!.label} — Nexus`
+const titleOn = (view: View) => `${view === 'connect' ? EN['features.connect.windowTitle'] : featureById(view)!.label} — rdNexus`
 
 async function mountScreen(s: EscScreen): Promise<void> {
   everySectionOn()
@@ -1183,7 +1183,7 @@ describe('…and every OTHER screen keeps the top bar: the exception is Connect 
     // Field Day is drawn only with its master switch on, and Chat only in the Tempo area.
     if (view === 'fieldDay') settingsAnswer = { ...defaultSettings, fdActive: true }
     await mountOn(view, view === 'chat' ? 'msg' : 'dx')
-    expect(document.title, `control: ${view} is the screen on show`).toBe(`${featureById(view)!.label} — Nexus`)
+    expect(document.title, `control: ${view} is the screen on show`).toBe(`${featureById(view)!.label} — rdNexus`)
     expect(document.querySelector('header.topbar'), `${view}: the top bar`).not.toBeNull()
   })
 })
@@ -1260,7 +1260,7 @@ describe("the top bar's Stop TX on every screen without a cockpit", () => {
     // Field Day is drawn only with its master switch on.
     if (view === 'fieldDay') settingsAnswer = { ...defaultSettings, fdActive: true }
     await mountOn(view)
-    expect(document.title, `control: ${view} is the screen on show`).toBe(`${featureById(view)!.label} — Nexus`)
+    expect(document.title, `control: ${view} is the screen on show`).toBe(`${featureById(view)!.label} — rdNexus`)
     const bar = document.querySelector<HTMLElement>('header.topbar')!
     expect(bar.classList.contains('topbar--ft'), `${view} is not an FT screen`).toBe(false)
     const stop = within(bar).getByRole('button', { name: STOP_TX }) as HTMLButtonElement

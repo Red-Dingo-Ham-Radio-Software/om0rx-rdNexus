@@ -14853,7 +14853,7 @@ export const EN = {
   // ── The shell: loading, window title, the rails, the crash escape ───────────────────
   'shell.loading': 'Connecting to Nexus…',
   // `Nexus` is the program's name — the same word in every language.
-  'shell.windowTitle': '{{section}} — Nexus',
+  'shell.windowTitle': '{{section}} — rdNexus',
   // Screen-reader announcement of the radio's transmit state. Not a control: the TX controls
   // themselves live in the cockpits and move with them.
   'shell.tx.announce.on': 'Transmitting',
@@ -16078,6 +16078,21 @@ export const EN = {
   'topbar.rxOnly.why': 'This mode is receive-only in Nexus — it decodes but does not transmit',
 
   'topbar.help.label': 'Help',
+  // rdNexus: the rdSuite entries of the Help menu and the About window (AboutDialog). The names,
+  // the call, the address and the links are tokens from `rdsuite.ts`, passed in as values.
+  'topbar.help.about': 'About {{product}}',
+  'topbar.help.support': 'Support (e-mail)',
+  'topbar.help.userGuide': 'User guide',
+  'topbar.help.website': '{{suite}} website',
+  'about.heading': '{{product}} by {{call}}',
+  'about.version': 'Version {{version}}',
+  'about.suite': 'Part of {{suite}}, ham radio software developed by Oliver {{call}}.',
+  'about.support': 'Support: <mail>{{email}}</mail>',
+  'about.website': 'Website: <site>{{url}}</site>',
+  'about.basedOn': 'Based on <upstream>{{upstream}} by {{author}}</upstream>, GPL-3.0.',
+  'about.licence':
+    '{{product}} is free software under the GNU General Public License, version 3. Its source code is public at <source>{{url}}</source>. The upstream copyright and attribution are kept in COPYING and NOTICE.',
+  'about.close': 'Close',
   'topbar.field.label': 'Field',
   'topbar.stationProfile.label': 'Station profile',
   'topbar.stationProfile.title': 'My station profile: its call, grid and location go on new contacts. Set them up in Settings ▸ Station.',

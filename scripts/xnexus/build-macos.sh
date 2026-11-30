@@ -31,7 +31,7 @@ assert_source() {
 const fs = require('node:fs');
 const [root, expected] = process.argv.slice(2);
 const config = JSON.parse(fs.readFileSync(`${root}/src-tauri/tauri.conf.json`));
-if (!/^\d+\.\d+\.\d+-xlog\.\d+$/.test(expected) || config.version !== expected)
+if (!/^\d+\.\d+\.\d+(?:-xlog\.\d+)?$/.test(expected) || config.version !== expected)
   throw Error('Expected version must equal the reviewed fork candidate version.');
 NODE
 }
@@ -186,8 +186,8 @@ NODE
   phase=build
   (cd "$repo/src-tauri" && run_verified_tauri "$cli" "$cli_executable_sha" build --target "$target" --features radio,custom-protocol --bundles app --no-sign -- --locked) > "$run/build.log" 2>&1
   assert_source "$repo" "$expected" "$version"
-  local app="$CARGO_TARGET_DIR/$target/release/bundle/macos/OM0RX-xNexus.app"
-  [[ -x "$app/Contents/MacOS/OM0RX-xNexus" ]] || die 'Expected app executable was not produced.'
+  local app="$CARGO_TARGET_DIR/$target/release/bundle/macos/rdNexus.app"
+  [[ -x "$app/Contents/MacOS/rdNexus" ]] || die 'Expected app executable was not produced.'
   phase=artifact-audit
   node - "$receipt" "$app" "$repo" "$expected" "$version" <<'NODE'
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
@@ -215,11 +215,11 @@ NODE
   for file in COPYING NOTICE resources/hamlib/COPYING.txt resources/hamlib/COPYING.LIB.txt resources/hamlib/LICENSE.txt resources/hamlib/AUTHORS.txt resources/hamlib/libusb-COPYING.txt; do
     [[ -s "$app/Contents/Resources/$file" ]] || die "Missing packaged license: $file"
   done
-  node "$repo/scripts/check-macho-bundle.mjs" --floor "$floor" --arch "$arch" --plist "$app/Contents/Info.plist" --system-imports "$repo/scripts/macos-system-imports.txt" --require Contents/MacOS/OM0RX-xNexus --require Contents/Resources/resources/hamlib/rigctld --require Contents/Resources/resources/hamlib/rigctl --require Contents/Resources/resources/hamlib/rotctld --require Contents/Resources/resources/hamlib/rotctl "$app" > "$run/macho-audit.log" 2>&1
+  node "$repo/scripts/check-macho-bundle.mjs" --floor "$floor" --arch "$arch" --plist "$app/Contents/Info.plist" --system-imports "$repo/scripts/macos-system-imports.txt" --require Contents/MacOS/rdNexus --require Contents/Resources/resources/hamlib/rigctld --require Contents/Resources/resources/hamlib/rigctl --require Contents/Resources/resources/hamlib/rotctld --require Contents/Resources/resources/hamlib/rotctl "$app" > "$run/macho-audit.log" 2>&1
   codesign -dvv "$app" > "$run/code-signature.log" 2>&1 || true
   if grep -q '^Authority=' "$run/code-signature.log"; then die 'Unexpected identity-signed app; this route is unsigned only.'; fi
   phase=archive
-  artifact="$run/OM0RX-xNexus_${version}_${arch}_UNSIGNED.app.tar.gz"
+  artifact="$run/rdNexus_${version}_${arch}_UNSIGNED.app.tar.gz"
   COPYFILE_DISABLE=1 tar -czf "$artifact" -C "$(dirname "$app")" "$(basename "$app")"
   tar -tzf "$artifact" > "$run/archive-contents.txt"
   assert_source "$repo" "$expected" "$version"

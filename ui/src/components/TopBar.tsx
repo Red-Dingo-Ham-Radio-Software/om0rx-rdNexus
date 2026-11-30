@@ -19,7 +19,8 @@ import { StatusLane } from './StatusLane'
 import { LiveLevelMeter } from './LiveMeters'
 import { RadioSwitcher } from './RadioSwitcher'
 import { stationProfileName } from './StationProfiles'
-import { appVersion, repairClock } from '../api'
+import { appVersion, openExternalUrl, repairClock } from '../api'
+import { PRODUCT_NAME, RDSUITE_URL, SUITE_NAME, SUPPORT_MAILTO, USER_GUIDE_URL } from '../rdsuite'
 import { pushToast } from '../toast'
 import { t } from '../i18n'
 import type { MessageKey } from '../i18n'
@@ -31,7 +32,7 @@ import { useCompactChrome } from '../features/compactChrome'
 /** The bar's own plates: the product name, the two directions of the TX/RX indicator, the
  *  operator prefix and the recording badge. Tokens, named so the catalog guard reads them as the
  *  deliberate constants they are. (The clock's UTC label is the clock's own, `UtcClock`.) */
-const NEXUS = 'Nexus'
+const NEXUS = PRODUCT_NAME
 const TX = 'TX'
 const RX = 'RX'
 const OP = 'OP'
@@ -136,6 +137,8 @@ interface Props {
   onTierChange: (t: Tier) => void
   /** Open the Getting started guide (Help ▸ Getting started). */
   onOpenGuide: () => void
+  /** rdNexus: open the About window (Help ▸ About rdNexus). Absent = not offered. */
+  onOpenAbout?: () => void
   /** Open the first-contact walk-through (Help ▸ Your first FT8 contact). Absent = not offered. */
   onOpenWalk?: () => void
   /** Field mode (outdoor/POTA) — see useFieldMode. Optional: absent hides the chip. */
@@ -414,6 +417,7 @@ export function TopBar({
   tier,
   onTierChange,
   onOpenGuide,
+  onOpenAbout,
   onOpenWalk,
   field,
   onFieldChange,
@@ -484,7 +488,14 @@ export function TopBar({
             </button>
           }
           items={[
-            { label: t('gettingStarted.title'), onSelect: onOpenGuide },
+            // rdNexus: the rdSuite Help entries, in the suite's order.
+            ...(onOpenAbout ? [{ label: t('topbar.help.about', { product: PRODUCT_NAME }), onSelect: onOpenAbout }] : []),
+            // TODO(rdSuite registration, a later phase): "Registration…" goes HERE, between About
+            // and Support. Not implemented yet: no trial, no code entry, no lock.
+            { label: t('topbar.help.support'), onSelect: () => void openExternalUrl(SUPPORT_MAILTO).catch(() => {}) },
+            { label: t('topbar.help.userGuide'), onSelect: () => void openExternalUrl(USER_GUIDE_URL).catch(() => {}) },
+            { label: t('topbar.help.website', { suite: SUITE_NAME }), onSelect: () => void openExternalUrl(RDSUITE_URL).catch(() => {}) },
+            { label: t('gettingStarted.title'), onSelect: onOpenGuide, separatorBefore: true },
             ...(onOpenWalk ? [{ label: t('firstContact.title'), onSelect: onOpenWalk }] : []),
           ]}
         />

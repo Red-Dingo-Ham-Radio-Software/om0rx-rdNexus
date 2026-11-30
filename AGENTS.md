@@ -1,8 +1,9 @@
-# OM0RX-xNexus fork workflow
+# rdNexus (formerly OM0RX-xNexus) fork workflow
 
 This is OM0RX's independent derivative of kd9taw/Nexus: upstream Nexus with its
-own identity (name, bundle identifier, data folders, keychain service, version
-suffix `-xlog.N`), the CS/DS columns in the Call Roster and Band Activity, and
+own identity (name rdNexus since 2.0.0, part of rdSuite; bundle identifier, data
+folders and keychain service kept from OM0RX-xNexus; versions 2.0.0 onward, before
+that `1.25.0-xlog.N`), the CS/DS columns in the Call Roster and Band Activity, and
 the native-Windows build tooling under `scripts/xnexus/`. It runs as full Nexus
 beside OM0RX-xLog (see docs/xlog/README.md); the earlier xLog companion mode was
 removed in 1.25.0-xlog.17.

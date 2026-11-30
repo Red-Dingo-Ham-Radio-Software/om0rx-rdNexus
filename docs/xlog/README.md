@@ -1,6 +1,6 @@
-# OM0RX-xNexus beside OM0RX-xLog
+# rdNexus beside rdLog (OM0RX-xLog)
 
-OM0RX-xNexus is full Nexus. It owns its own radio connection, decoding,
+rdNexus (formerly OM0RX-xNexus) is full Nexus, part of rdSuite by OM0RX. It owns its own radio connection, decoding,
 transmitting and logbook, exactly as upstream Nexus does. OM0RX-xLog remains the
 station's master logbook. The two stay in step through two ordinary interfaces,
 with no shared database and no special pairing:
@@ -16,9 +16,10 @@ duplicate check drops a contact it already holds, so nothing loops.
 
 ## What the fork adds to upstream Nexus
 
-- **Identity.** Product name `OM0RX-xNexus`, bundle identifier `sk.om0rx.xnexus`,
-  data under `%APPDATA%\om0rx-xnexus` and `OM0RX-xNexus` folders, keychain
-  service names, and versions `1.25.0-xlog.N`, so it installs beside upstream
+- **Identity.** Product name `rdNexus` (2.0.0 onward; `OM0RX-xNexus` before),
+  bundle identifier `sk.om0rx.xnexus` (kept), data under `%APPDATA%\om0rx-xnexus`
+  and `OM0RX-xNexus` folders (kept), keychain service names (kept), and versions
+  2.0.0 onward (`1.25.0-xlog.N` before), so it installs beside upstream
   Nexus without sharing settings or logbook. The upstream self-updater is
   disabled: the fork has no signed release channel of its own.
 - **CS and DS columns** in the Call Roster and Band Activity: call and DXCC status

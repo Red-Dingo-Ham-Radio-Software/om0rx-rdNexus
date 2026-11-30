@@ -5396,7 +5396,7 @@ dependencies = [
 
 [[package]]
 name = "tempo"
-version = "1.25.0-xlog.35"
+version = "2.0.0"
 dependencies = [
  "futures-util",
  "gdk",

@@ -51621,7 +51621,7 @@ async fn check_beta_update(
 /// Refuse installation until a fork-owned update channel has been qualified.
 #[tauri::command]
 async fn install_beta_update(_state: tauri::State<'_, BetaUpdateState>) -> Result<(), String> {
-    Err("OM0RX-xNexus self-update is not enabled; use a qualified fork release".into())
+    Err("rdNexus self-update is not enabled; use a qualified rdNexus release".into())
 }
 
 /// Only an explicit operator request opens the fork's release page.
@@ -52170,13 +52170,42 @@ fn os_notify(app: tauri::AppHandle, title: String, body: String) -> Result<(), S
 /// hands a UI-supplied string (some of it third-party feed data) to the operator's browser.
 #[tauri::command]
 fn open_external_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    let lower = url.to_ascii_lowercase();
-    if !(lower.starts_with("http://") || lower.starts_with("https://"))
-        || url.contains(char::is_whitespace)
-    {
+    if !external_url_allowed(&url) {
         return Err("not an http(s) URL".to_string());
     }
     open_on_host(&app, url)
+}
+
+/// rdNexus: Help ▸ Support opens a new mail to the rdSuite support address. That one exact
+/// `mailto:` is the only non-http(s) target [`open_external_url`] accepts; any other mailto
+/// (feed data included) is still refused.
+const SUPPORT_MAILTO: &str = "mailto:oliver@om0rx.com";
+
+/// The scheme check behind [`open_external_url`]: an http(s) URL without whitespace, or the
+/// one support address ([`SUPPORT_MAILTO`]).
+fn external_url_allowed(url: &str) -> bool {
+    if url == SUPPORT_MAILTO {
+        return true;
+    }
+    let lower = url.to_ascii_lowercase();
+    (lower.starts_with("http://") || lower.starts_with("https://"))
+        && !url.contains(char::is_whitespace)
+}
+
+#[cfg(test)]
+mod external_url_tests {
+    use super::{external_url_allowed, SUPPORT_MAILTO};
+
+    #[test]
+    fn http_links_and_only_the_support_mailto_are_opened() {
+        assert!(external_url_allowed("https://rdsuite.om0rx.com"));
+        assert!(external_url_allowed("http://example.com/a"));
+        assert!(external_url_allowed(SUPPORT_MAILTO));
+        assert!(!external_url_allowed("mailto:someone@example.com"));
+        assert!(!external_url_allowed("mailto:oliver@om0rx.com?body=x"));
+        assert!(!external_url_allowed("file:///etc/passwd"));
+        assert!(!external_url_allowed("https://example.com/a b"));
+    }
 }
 
 /// The most a QSL label sheet may be: a few thousand labels' markup, with room to spare.

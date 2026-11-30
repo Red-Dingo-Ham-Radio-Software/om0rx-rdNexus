@@ -7,8 +7,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = p => readFileSync(resolve(root, p), 'utf8').replaceAll('\r\n', '\n');
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 function identity(c) {
-  assert.equal(c.productName, 'OM0RX-xNexus');
-  assert.equal(c.mainBinaryName, 'OM0RX-xNexus');
+  assert.equal(c.productName, 'rdNexus');
+  assert.equal(c.mainBinaryName, 'rdNexus');
   assert.equal(c.identifier, 'sk.om0rx.xnexus');
   assert.equal(c.bundle.createUpdaterArtifacts, false);
   assert.equal(c.plugins.updater, undefined);
@@ -20,7 +20,8 @@ test('identity guard detects upstream updater and identity regressions', () => {
 });
 test('versions agree across desktop and UI manifests', () => {
   const version = config.version;
-  assert.match(version, /^\d+\.\d+\.\d+-xlog\.\d+$/);
+  // rdNexus 2.0.0 onward: plain semver; the 1.25.0-xlog.N form is still accepted.
+  assert.match(version, /^\d+\.\d+\.\d+(?:-xlog\.\d+)?$/);
   assert.equal(JSON.parse(read('ui/package.json')).version, version);
   const lock = JSON.parse(read('ui/package-lock.json'));
   assert.equal(lock.version, version);

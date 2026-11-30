@@ -215,7 +215,9 @@ describe('the keyboard keeps every meaning it had', () => {
     await settle()
     const menu = screen.getByRole('menu')
     const items = screen.getAllByRole('menuitem')
-    expect(items.map((i) => i.textContent)).toEqual(['Getting started', 'Your first FT8 contact'])
+    // rdNexus: the rdSuite entries (Support, User guide, website) come first; About appears only
+    // with `onOpenAbout`, which this bar is not given.
+    expect(items.map((i) => i.textContent)).toEqual(['Support (e-mail)', 'User guide', 'rdSuite website', 'Getting started', 'Your first FT8 contact'])
     expect(document.activeElement).toBe(items[0])
     // Keys go where the browser sends them: to the focused item, bubbling through the menu.
     // Radix moves the roving focus a tick after the key.
@@ -226,7 +228,7 @@ describe('the keyboard keeps every meaning it had', () => {
     await press('ArrowDown')
     expect(document.activeElement).toBe(items[1])
     await press('G')
-    expect(document.activeElement).toBe(items[0])
+    expect(document.activeElement).toBe(items[3])
     expect(menu.contains(document.activeElement)).toBe(true)
     focus.mockClear()
     await press('Escape')

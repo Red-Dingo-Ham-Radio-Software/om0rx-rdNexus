@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OM0RX-xNexus",
-  "mainBinaryName": "OM0RX-xNexus",
-  "version": "1.25.0-xlog.35",
+  "productName": "rdNexus",
+  "mainBinaryName": "rdNexus",
+  "version": "2.0.0",
   "identifier": "sk.om0rx.xnexus",
   "build": {
     "frontendDist": "../ui/dist",
@@ -14,7 +14,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "OM0RX-xNexus",
+        "title": "rdNexus",
         "label": "main",
         "url": "blank.html",
         "width": 1200,
@@ -58,8 +58,8 @@
     "category": "Utility",
     "publisher": "OM0RX",
     "copyright": "Copyright (C) 2026 KD9TAW and OM0RX. GPL-3.0-only.",
-    "shortDescription": "Nexus for the OM0RX station, beside OM0RX-xLog",
-    "longDescription": "OM0RX-xNexus is full Nexus with its own name, data folders and version, plus CS and DS status columns from your own log. It works beside OM0RX-xLog, reporting logged contacts over the WSJT-X UDP API and accepting new xLog contacts on its contact port.",
+    "shortDescription": "rdNexus by OM0RX, part of rdSuite: Nexus beside rdLog",
+    "longDescription": "rdNexus by OM0RX (formerly OM0RX-xNexus) is part of rdSuite. It is based on Nexus by KD9TAW (GPL-3.0): full Nexus with its own name, data folders and version, plus CS and DS status columns from your own log. It works beside rdLog (OM0RX-xLog), reporting logged contacts over the WSJT-X UDP API and accepting new rdLog contacts on its contact port.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

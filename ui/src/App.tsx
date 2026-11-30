@@ -274,6 +274,7 @@ import { useStationAlerts } from './useStationAlerts'
 import { RevealNudge } from './components/RevealNudge'
 import { SetupWizard, type WizardDraft } from './components/SetupWizard'
 import { GettingStartedGuide } from './components/GettingStartedGuide'
+import { AboutDialog } from './components/AboutDialog'
 import { FirstContactWalk } from './components/FirstContactWalk'
 import { RadioPicker } from './components/RadioPicker'
 import { PROFILES, type ProfileId } from './features/profiles'
@@ -457,6 +458,8 @@ function App() {
   // walkthrough offer. Pure documentation: it writes nothing and is never
   // shown unasked, so there is no "seen" flag to persist.
   const [showGuide, setShowGuide] = useState(false)
+  // rdNexus: Help ▸ About rdNexus.
+  const [showAbout, setShowAbout] = useState(false)
   // The first-run question ("How much have you done?") is asked only when the wizard opens by
   // itself on a fresh install; re-opened from Settings it does not ask again.
   const [wizardAsks, setWizardAsks] = useState(showWizard)
@@ -4498,6 +4501,7 @@ function App() {
         tier={tier}
         onTierChange={handleTier}
         onOpenGuide={() => setShowGuide(true)}
+        onOpenAbout={() => setShowAbout(true)}
         onOpenWalk={() => setShowWalk(true)}
         field={fieldMode}
         onFieldChange={setFieldMode}
@@ -4911,6 +4915,8 @@ function App() {
           rerun={!wizardAsks}
         />
       )}
+
+      {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
       {showGuide && (
         <GettingStartedGuide
