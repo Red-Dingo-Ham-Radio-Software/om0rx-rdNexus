@@ -47,3 +47,22 @@ never runs another uninstaller and never force-closes a process.
 - **Tests run:** nsis-policy (9), fork-policy (6), distribution-preflight (5), notice-resources (8), NSIS guard
   harness (26), full template compile, installer acceptance (59 inert), installer transaction (51 inert),
   bundle marker (6). Not run: the Rust and UI suites (no source change), CI.
+
+## Windows package (2026-12-05)
+
+- **Source:** `84d9c1c1c`, canonical `main`, clean, equal to om0rx-rdNexus `main`.
+- **Guard:** external wrapper `OM0RX-xLog\.build\xnexus-rdnexus200-package-7g`: the xlog.35 build settings
+  (LTO off, 16 codegen units, 7 GiB job, 1 job) with the canonical Guard.ps1 admission (8 GiB physical, 6 GiB
+  commit) and floors (2 GiB), because commit headroom was below the earlier 12.5 GiB admission. Chrome closed;
+  the Home Assistant VM saved with its watchdog paused (`maintenance.pause`) on the operator's word, resumed
+  after. 13:17-14:1x UTC; peak 5.44 GiB; lowest free 9.0 GiB physical / 4.3 GiB commit; status passed.
+- **Evidence:** `.build/xnexus-rdnexus200-package-7g/evidence/20261205T1317209204436Z-ca80d57b66ba410fbdd782cf1fa0f6e8`.
+- **Receipt:** `target/xnexus-provenance/2.0.0.json` (unsigned, not installed).
+- **Installer:** `rdNexus_2.0.0_x64-setup.exe`, 357,184,757 bytes, SHA-256
+  `55A15BD75B79A69960DD271E2AE2D30F0229B4504F53C4C8670AB321DCEA8206`.
+- **Audit:** `target/xnexus-audit/2.0.0/receipt.json`, passed, not launched, not installed (payload
+  `rdNexus.exe` product rdNexus 2.0.0, WebView2 signature valid, notices verified). Run with this commit's
+  audit version pattern (2.0.0 has no `-xlog.N` suffix); the first attempt, kept as
+  `2.0.0-partial-missing-helper`, stopped before checking anything.
+- **Published:** https://github.com/Red-Dingo-Ham-Radio-Software/rdSuite/releases/tag/rdNexus-2.0.0
+- **Not done:** installation and first launch on Windows; the macOS and Linux builds.

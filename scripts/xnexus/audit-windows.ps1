@@ -12,7 +12,7 @@ param(
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path -LiteralPath $RepositoryRoot).Path
 if($repo -ne 'C:\Projects\OM0RX-xNexus') { throw 'Audit the canonical Windows build only.' }
-if($Version -notmatch '^\d+\.\d+\.\d+-xlog\.\d+$' -or $ExpectedCommit -notmatch '^[0-9a-f]{40}$') {
+if($Version -notmatch '^\d+\.\d+\.\d+(-xlog\.\d+)?$' -or $ExpectedCommit -notmatch '^[0-9a-f]{40}$') {
     throw 'Require the exact fork candidate version and full source commit.'
 }
 function Hash([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
