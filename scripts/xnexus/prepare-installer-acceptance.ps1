@@ -65,10 +65,10 @@ try {
     $report.artifacts=@{buildReceipt=$BuildReceipt;buildReceiptSha256=$buildHash;auditReceipt=$AuditReceipt;auditSha256=$ExpectedAuditSha256;installer=$audit.installer;executable=$audit.executable;generatedNsisSha256=$build.generatedNsisSha256;payload=$payload}
     $registry=@(Get-XnRegistrySnapshot);$report.registry=$registry;Save-Report
     Assert-XnNamespaceEmpty $registry
-    $processes=@(Get-CimInstance Win32_Process -Filter "Name='OM0RX-xNexus.exe'" -ErrorAction Stop | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine,CreationDate)
+    $processes=@(Get-CimInstance Win32_Process -Filter "Name='rdNexus.exe'" -ErrorAction Stop | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine,CreationDate)
     $report.productProcesses=$processes
     if ($processes.Count) { throw 'A live product process prevents installation acceptance; do not close it.' }
-    $default=Join-Path $env:LOCALAPPDATA 'OM0RX-xNexus';$null=Assert-XnLocalPath $default -AllowMissing
+    $default=Join-Path $env:LOCALAPPDATA 'rdNexus';$null=Assert-XnLocalPath $default -AllowMissing
     if (Test-Path -LiteralPath $default) { throw 'Default installation namespace exists; preserve it.' }
     $report.defaultInstallAbsent=$default
     $shortcutRoots=@([Environment]::GetFolderPath('DesktopDirectory'),[Environment]::GetFolderPath('CommonDesktopDirectory'),[Environment]::GetFolderPath('StartMenu'),[Environment]::GetFolderPath('CommonStartMenu')) | Select-Object -Unique

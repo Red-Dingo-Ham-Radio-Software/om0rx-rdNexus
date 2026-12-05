@@ -75,7 +75,7 @@ try {
         $value
     }
     function Read-Snapshot {
-        $productProcesses=@(Get-CimInstance Win32_Process -Filter "Name='OM0RX-xNexus.exe'" -OperationTimeoutSec 3 -ErrorAction Stop | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine,CreationDate)
+        $productProcesses=@(Get-CimInstance Win32_Process -Filter "Name='rdNexus.exe'" -OperationTimeoutSec 3 -ErrorAction Stop | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine,CreationDate)
         $profiles=@(foreach ($base in @($env:APPDATA,$env:LOCALAPPDATA) | Select-Object -Unique) {
             foreach ($item in Get-ChildItem -LiteralPath $base -Force -ErrorAction Stop | Where-Object { $_.Name -like 'om0rx-xnexus*' -or $_.Name -eq 'sk.om0rx.xnexus' }) { Get-XnTreeManifest $item.FullName }
         })
@@ -83,7 +83,7 @@ try {
         $shortcuts=@(foreach ($tree in $plan.shortcuts) { Get-XnShortcutManifest $tree.path })
         if (Test-Path -LiteralPath $plan.defaultInstallAbsent) { throw 'Default installation namespace appeared.' }
         $other=@(foreach ($hive in 'CurrentUser','LocalMachine') { foreach ($view in 'Registry32','Registry64') {
-            Get-RegistryFingerprint $hive $view 'Software\Microsoft\Windows\CurrentVersion\Run' 'OM0RX-xNexus'
+            Get-RegistryFingerprint $hive $view 'Software\Microsoft\Windows\CurrentVersion\Run' 'rdNexus'
         } })
         $shell=@(foreach ($hive in 'CurrentUser','LocalMachine') { foreach ($view in 'Registry32','Registry64') {
             Get-RegistryFingerprint $hive $view 'Software\Classes\AppUserModelId\sk.om0rx.xnexus'

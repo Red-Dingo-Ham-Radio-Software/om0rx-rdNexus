@@ -34,7 +34,7 @@ if($build.source -ne $ExpectedCommit -or $build.version -ne $Version -or
 }
 if(@($build.artifacts).Count -ne 1) { throw 'Expected exactly one NSIS installer.' }
 $release=Join-Path $repo 'target\xnexus-windows\x86_64-pc-windows-gnu\release'
-$executable=Join-Path $release 'OM0RX-xNexus.exe'
+$executable=Join-Path $release 'rdNexus.exe'
 $installer=(Resolve-Path -LiteralPath $build.artifacts[0].path).Path
 $bundleRoot=(Resolve-Path -LiteralPath (Join-Path $release 'bundle\nsis')).Path+'\'
 if(!$installer.StartsWith($bundleRoot,[StringComparison]::OrdinalIgnoreCase) -or
@@ -92,7 +92,7 @@ try {
     }
     $audit.executable.imports=$imports
     $info=(Get-Item -LiteralPath $executable).VersionInfo
-    if($info.ProductName -ne 'OM0RX-xNexus') { throw 'Executable product identity is not the fork.' }
+    if($info.ProductName -ne 'rdNexus') { throw 'Executable product identity is not the fork.' }
     if($info.ProductVersion -ne $Version -or $info.FileVersion -ne $Version) {
         throw 'Executable string version resources do not match the exact candidate.'
     }
@@ -142,7 +142,7 @@ try {
         signature=$runtimeSignature.Status.ToString();signer=$runtimeSignature.SignerCertificate.Subject
         certificateThumbprint=$runtimeSignature.SignerCertificate.Thumbprint
         productVersion=$runtimePayload[0].VersionInfo.ProductVersion;nsisScriptSha256=(Hash $nsisScript)}
-    $apps=@($files | Where-Object Name -eq 'OM0RX-xNexus.exe')
+    $apps=@($files | Where-Object Name -eq 'rdNexus.exe')
     if($apps.Count -ne 1) { throw 'Expected exactly one executable payload.' }
     $markerVerifier=Join-Path $PSScriptRoot 'windows-bundle-marker.cs'
     Add-Type -Path $markerVerifier

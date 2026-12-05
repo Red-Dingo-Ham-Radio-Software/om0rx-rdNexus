@@ -18,7 +18,7 @@ function TextFile([string]$Path,[string]$Text){[IO.File]::WriteAllText($Path,$Te
 function Owned([string]$Name){
     $p=NewFixtureDirectory $Name
     TextFile (Join-Path $p '.om0rx-xnexus-owner.ini') "[Ownership]`r`nProduct=sk.om0rx.xnexus`r`nFormat=1`r`nRoot=$p`r`n"
-    TextFile (Join-Path $p 'OM0RX-xNexus.exe') 'inert fixture bytes, never executable'
+    TextFile (Join-Path $p 'rdNexus.exe') 'inert fixture bytes, never executable'
     TextFile (Join-Path $p 'uninstall.exe') 'inert fixture bytes, never executable'
     return $p
 }

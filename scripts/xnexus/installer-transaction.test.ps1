@@ -58,7 +58,7 @@ if ($ReviewedPreparation -or $FreshPreparation) {
 function Scenario([string]$Fault,[string]$ExpectedStage) {
     $root=Join-Path $evidence $Fault;[IO.Directory]::CreateDirectory($root) | Out-Null
     $target=Join-Path $root 'app';[IO.Directory]::CreateDirectory($target) | Out-Null
-    $plan=[pscustomobject]@{source=('a'*40);version='1.24.1-xlog.4';target=$target;artifacts=@{installer=@{sha256=('a'*64)};payload=@(@{destination='OM0RX-xNexus.exe';sha256=('b'*64)},@{destination='COPYING';sha256=('c'*64)})}}
+    $plan=[pscustomobject]@{source=('a'*40);version='1.24.1-xlog.4';target=$target;artifacts=@{installer=@{sha256=('a'*64)};payload=@(@{destination='rdNexus.exe';sha256=('b'*64)},@{destination='COPYING';sha256=('c'*64)})}}
     $marker="[Ownership]`r`nProduct=sk.om0rx.xnexus`r`nFormat=1`r`nRoot=$target`r`n"
     $state=@{installed=$false;uninstalled=$false;seeded=$false;installCalls=0;uninstallCalls=0;snapshotCalls=0;inspectCalls=0;saved=$null}
     function RegistryRows {
@@ -104,7 +104,7 @@ function Scenario([string]$Fault,[string]$ExpectedStage) {
         }
         InspectInstallation={
             $state.inspectCalls++
-            $files=@(@{relative='OM0RX-xNexus.exe';sha256=('b'*64)},@{relative='COPYING';sha256=('c'*64)},@{relative='.om0rx-xnexus-owner.ini';sha256=('d'*64)},@{relative='uninstall.exe';sha256=('e'*64)})
+            $files=@(@{relative='rdNexus.exe';sha256=('b'*64)},@{relative='COPYING';sha256=('c'*64)},@{relative='.om0rx-xnexus-owner.ini';sha256=('d'*64)},@{relative='uninstall.exe';sha256=('e'*64)})
             if ($state.seeded) { $files+=@(@{relative='unknown.txt';sha256=('f'*64)},@{relative='nested\unknown.txt';sha256=('f'*64)}) }
             if ($Fault -eq 'payload-corrupt') { $files[0].sha256='0'*64 }
             if ($Fault -eq 'unexpected-payload') { $files+=@(@{relative='foreign.dll';sha256=('0'*64)}) }

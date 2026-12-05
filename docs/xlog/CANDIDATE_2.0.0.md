@@ -29,3 +29,21 @@ Bundle identifier `sk.om0rx.xnexus`; the `om0rx-xnexus` config folder and its pr
   scripts) still expects `OM0RX-xNexus.exe` and the OM0RX-xNexus install and registry names. A Windows
   rdNexus installer that replaces OM0RX-xNexus needs its own change and its own test on Windows.
 - **macOS build** (`scripts/xnexus/build-macos.sh`) was updated for `rdNexus.app` but not run.
+
+## Windows packaging for rdNexus (2026-12-05)
+
+`scripts/xnexus/` now packages `rdNexus.exe`: the NSIS template and ownership hooks accept `rdNexus.exe` as the
+product executable, `build-windows.ps1` audits `<mainBinaryName>.exe`, and the audit, acceptance and test
+fixtures use the rdNexus install, registry and shortcut names. Unchanged: the bundle-id guard
+(`sk.om0rx.xnexus`), the owner marker `.om0rx-xnexus-owner.ini`, current-user mode, and the rule that setup
+never runs another uninstaller and never force-closes a process.
+
+- **Side by side, not in place.** The product name is new, so rdNexus installs into its own
+  `%LOCALAPPDATA%\rdNexus` with its own registry and uninstall keys. An installed OM0RX-xNexus stays until the
+  operator removes it in Settings → Apps; its uninstaller keeps every profile. Both use the same data folders,
+  so rdNexus opens the existing profiles, logbook queue and settings.
+- **Both refused while running.** Install and uninstall stop with a message while `rdNexus.exe` or
+  `OM0RX-xNexus.exe` runs for the user (they share profiles, data and ports).
+- **Tests run:** nsis-policy (9), fork-policy (6), distribution-preflight (5), notice-resources (8), NSIS guard
+  harness (26), full template compile, installer acceptance (59 inert), installer transaction (51 inert),
+  bundle marker (6). Not run: the Rust and UI suites (no source change), CI.

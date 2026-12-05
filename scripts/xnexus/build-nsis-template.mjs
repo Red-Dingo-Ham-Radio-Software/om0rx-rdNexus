@@ -38,7 +38,7 @@ replace('  WriteUninstaller "$INSTDIR\\uninstall.exe"', String.raw`  ClearErrors
     Abort "The uninstaller could not be written; ownership will not be recorded."
   @{EndIf}`);
 replace('Var PassiveMode', String.raw`!if "@{BUNDLEID}" != "sk.om0rx.xnexus"
-  !error "This template is only for OM0RX-xNexus"
+  !error "This template is only for rdNexus"
 !endif
 !if "@{INSTALLMODE}" != "currentUser"
   !error "Review ownership and process scope before enabling another install mode"
@@ -59,7 +59,7 @@ Function XNUpgradeNotice
   @{OrIf} @{Silent}
     Abort
   @{EndIf}
-  MessageBox MB_OKCANCEL|MB_ICONINFORMATION "Setup will replace xNexus program files in its existing owned folder. All profiles, queued QSOs, and unrelated files will be kept. Use Windows Installed apps for a separate uninstall." IDOK continue_upgrade
+  MessageBox MB_OKCANCEL|MB_ICONINFORMATION "Setup will replace rdNexus program files in its existing owned folder. All profiles, queued QSOs, and unrelated files will be kept. Use Windows Installed apps for a separate uninstall." IDOK continue_upgrade
   Quit
   continue_upgrade:
   Abort
@@ -69,7 +69,7 @@ FunctionEnd
 replace('!insertmacro MUI_PAGE_DIRECTORY', '!define MUI_PAGE_CUSTOMFUNCTION_LEAVE XNValidateInstallerLocations\n!insertmacro MUI_PAGE_DIRECTORY');
 replace('!define MUI_FINISHPAGE_RUN\n', '!define MUI_FINISHPAGE_RUN\n!define MUI_FINISHPAGE_RUN_NOTCHECKED\n');
 replace(/Var DeleteAppDataCheckbox[\s\S]*?!insertmacro MUI_UNPAGE_CONFIRM/, String.raw`; Data retention is explicit. No profile/cache cleanup is performed by uninstall.
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "Remove OM0RX-xNexus program files. Companion drafts, queued QSOs, and all default, named or custom profiles will be kept."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Remove rdNexus program files. Companion drafts, queued QSOs, and all default, named or custom profiles will be kept."
 !define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
 !insertmacro MUI_UNPAGE_CONFIRM`);
 replace('  !if "${DISPLAYLANGUAGESELECTOR}" == "true"\n    !insertmacro MUI_LANGDLL_DISPLAY\n  !endif\n\n', '');
@@ -97,12 +97,17 @@ replace('Section Install\n  SetOutPath $INSTDIR', String.raw`Section Install
 // Both original calls (install and uninstall) must be removed, never overridden.
 if (output.split('  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"').length !== 3) throw Error('Running-instance seam changed');
 output = output.replaceAll('  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"', '  ; xNexus refuses running instances; it never force-kills them.');
-replace(/  ; Remove old main binary if it doesn't match new main binary name[\s\S]*?  ; Save current MAINBINARYNAME/, '  ; No inherited binary-name migration or registry-derived deletion path.\n  StrCpy $OldMainBinaryName "OM0RX-xNexus.exe"\n\n  ; Save current MAINBINARYNAME');
+replace(/  ; Remove old main binary if it doesn't match new main binary name[\s\S]*?  ; Save current MAINBINARYNAME/, '  ; No inherited binary-name migration or registry-derived deletion path.\n  StrCpy $OldMainBinaryName "rdNexus.exe"\n\n  ; Save current MAINBINARYNAME');
 replace('  ; Auto close this page for passive mode', '  Call XNWriteOwnershipMarker\n\n  ; Auto close this page for passive mode');
 replace('Section Uninstall\n', String.raw`Section Uninstall
   StrCpy $XNPath $INSTDIR
   StrCpy $XNRequireOwned 1
   Call un.XNValidateRoot
+  @{If} $XNResult <> 0
+    Abort "$XNReason"
+  @{EndIf}
+  StrCpy $XNProcessName "rdNexus.exe"
+  Call un.XNCheckClosed
   @{If} $XNResult <> 0
     Abort "$XNReason"
   @{EndIf}
@@ -142,6 +147,12 @@ Function XNValidateInstallerLocations
 FunctionEnd
 
 Function XNRequireOrdinaryClosure
+  StrCpy $XNProcessName "rdNexus.exe"
+  Call XNCheckClosed
+  @{If} $XNResult <> 0
+    Abort "$XNReason"
+  @{EndIf}
+  ; OM0RX-xNexus (before 2.0.0) shares the profiles, data folders and ports.
   StrCpy $XNProcessName "OM0RX-xNexus.exe"
   Call XNCheckClosed
   @{If} $XNResult <> 0

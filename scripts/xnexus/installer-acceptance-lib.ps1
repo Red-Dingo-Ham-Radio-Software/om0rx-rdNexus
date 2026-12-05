@@ -140,7 +140,7 @@ function Assert-XnPrivateEvidence([string]$Path,[switch]$RequireProtected) {
 }
 
 function Get-XnRegistrySnapshot {
-    $paths = @{ product='Software\OM0RX\OM0RX-xNexus'; uninstall='Software\Microsoft\Windows\CurrentVersion\Uninstall\OM0RX-xNexus'; run='Software\Microsoft\Windows\CurrentVersion\Run' }
+    $paths = @{ product='Software\OM0RX\rdNexus'; uninstall='Software\Microsoft\Windows\CurrentVersion\Uninstall\rdNexus'; run='Software\Microsoft\Windows\CurrentVersion\Run' }
     foreach ($hive in 'CurrentUser','LocalMachine') {
         foreach ($view in 'Registry32','Registry64') {
             $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::$hive,[Microsoft.Win32.RegistryView]::$view)
@@ -148,14 +148,14 @@ function Get-XnRegistrySnapshot {
                 foreach ($kind in 'product','uninstall','run') {
                     $key = $base.OpenSubKey($paths[$kind],$false)
                     try {
-                        $present = if ($kind -eq 'run') { $null -ne $key -and @($key.GetValueNames()) -contains 'OM0RX-xNexus' } else { $null -ne $key }
+                        $present = if ($kind -eq 'run') { $null -ne $key -and @($key.GetValueNames()) -contains 'rdNexus' } else { $null -ne $key }
                         # Only bounded relevant values; never dump unrelated Run entries.
                         $values = @{};$kinds=@{}
                         if ($present) {
                             if ($kind -eq 'run') {
-                                $value=$key.GetValue('OM0RX-xNexus',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                                $value=$key.GetValue('rdNexus',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
                                 if (([string]$value).Length -gt 4096) { throw 'Fork Run value bound exceeded.' }
-                                $values['OM0RX-xNexus']=$value;$kinds['OM0RX-xNexus']=$key.GetValueKind('OM0RX-xNexus').ToString()
+                                $values['rdNexus']=$value;$kinds['rdNexus']=$key.GetValueKind('rdNexus').ToString()
                             } else { $projection=Get-XnOwnedRegistryValues $key;$values=$projection.values;$kinds=$projection.valueKinds }
                         }
                         [pscustomobject]@{hive=$hive;view=$view;kind=$kind;present=[bool]$present;values=$values;valueKinds=$kinds}
@@ -177,7 +177,7 @@ function Get-XnShortcutManifest([string]$Path) {
         foreach ($item in Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop) {
             # Reserved names collide even when occupied by a directory or a
             # non-shortcut. Unrelated documents are neither opened nor hashed.
-            if ($item.Name -match '(?i)xnexus') { throw 'A matching shortcut namespace exists.' }
+            if ($item.Name -match '(?i)xnexus|rdnexus') { throw 'A matching shortcut namespace exists.' }
             if (!$item.PSIsContainer -and $item.Extension -notin '.lnk','.url') { continue }
             if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Shortcut traversal contains a reparse point.' }
             $null=Assert-XnLocalPath $item.FullName
@@ -197,14 +197,14 @@ function Assert-XnShortcutTargets($Trees) {
         foreach ($tree in $Trees) { foreach ($file in $tree.files) {
             if ([IO.Path]::GetExtension($file.path) -ieq '.lnk') {
                 $link=$shell.CreateShortcut($file.path)
-                try { if ($link.TargetPath -match '(?i)xnexus') { throw 'An existing shortcut targets xNexus.' } }
+                try { if ($link.TargetPath -match '(?i)xnexus|rdnexus') { throw 'An existing shortcut targets rdNexus or OM0RX-xNexus.' } }
                 finally { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($link) | Out-Null }
             } elseif ([IO.Path]::GetExtension($file.path) -ieq '.url') {
                 if ($file.bytes -gt 64KB) { throw 'Internet shortcut exceeds inspection bound.' }
                 $content=Get-Content -LiteralPath $file.path -Raw
                 $urls=[regex]::Matches($content,'(?im)^\s*URL\s*=\s*(.*?)\s*$')
                 if ($urls.Count -ne 1) { throw 'Internet shortcut target is ambiguous.' }
-                if ($urls[0].Groups[1].Value -match '(?i)xnexus') { throw 'An existing internet shortcut targets xNexus.' }
+                if ($urls[0].Groups[1].Value -match '(?i)xnexus|rdnexus') { throw 'An existing internet shortcut targets rdNexus or OM0RX-xNexus.' }
             } else { throw 'Unreviewed shortcut manifest entry.' }
         } }
     } finally { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) | Out-Null }
@@ -251,7 +251,7 @@ function Get-XnPayloadMap([string]$Rendered) {
             $line -match '^(Goto|Return|SetShellVarContext)(?:\s|$)') { throw 'Unreviewed output-directory/control mutation in Install section.' }
         if ($line -notmatch '^File(?:\s|$)') { continue }
         if (!$rootSelected) { throw 'File extraction precedes verified $INSTDIR output selection.' }
-        if ($line -ceq 'File "${MAINBINARYSRCPATH}"') { $destination='OM0RX-xNexus.exe'; $source=$null }
+        if ($line -ceq 'File "${MAINBINARYSRCPATH}"') { $destination='rdNexus.exe'; $source=$null }
         elseif ($line -cmatch '^File /a "/oname=([^"$]+)" "([^"$]+)"$') { $destination=$Matches[1].Replace('/','\'); $source=$Matches[2] }
         else { throw "Unreviewed generated File instruction: $line" }
         if ($destination -notmatch '^[A-Za-z0-9_.-]+(?:\\[A-Za-z0-9_.-]+)*$' -or
@@ -259,7 +259,7 @@ function Get-XnPayloadMap([string]$Rendered) {
             $seen.ContainsKey($destination)) { throw 'Unsafe or duplicate installed payload destination.' }
         $seen[$destination]=$true; $result.Add([pscustomobject]@{destination=$destination;source=$source})
     }
-    if (!$seen.ContainsKey('OM0RX-xNexus.exe') -or !$seen.ContainsKey('WebView2Loader.dll') -or $result.Count -lt 4) { throw 'Incomplete generated payload map.' }
+    if (!$seen.ContainsKey('rdNexus.exe') -or !$seen.ContainsKey('WebView2Loader.dll') -or $result.Count -lt 4) { throw 'Incomplete generated payload map.' }
     $result.ToArray()
 }
 

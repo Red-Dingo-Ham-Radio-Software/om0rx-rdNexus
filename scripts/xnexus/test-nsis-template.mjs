@@ -24,16 +24,16 @@ for (const name of ['utils.nsh', 'FileAssociation.nsh', 'English.nsh']) {
 if (helpers['utils.nsh'] !== 'fd766caf19dd635793d14e7a4247c454fbf7a179d50b80947845e0abb30cf35f') throw Error('Unexpected Tauri utility source');
 const guard = join(repo, 'scripts/xnexus/nsis/ownership.nsh');
 const template = join(repo, 'scripts/xnexus/nsis/installer.nsi');
-const payload = join(root, 'OM0RX-xNexus.exe');
+const payload = join(root, 'rdNexus.exe');
 writeFileSync(payload, 'INERT TEST PAYLOAD. NOT AN APPLICATION. NEVER EXECUTE.\n');
 const output = join(root, 'COMPILE-ONLY-DO-NOT-RUN.exe');
 const license = join(repo, 'scripts/xnexus/nsis/LICENSE-MIT.tauri');
 const binary = join(root, 'rigctl.exe');
 writeFileSync(binary, 'INERT EXTERNAL BINARY FIXTURE. NEVER EXECUTE.\n');
 const data = {
-  compression: 'none', manufacturer: 'OM0RX', product_name: 'OM0RX-xNexus',
+  compression: 'none', manufacturer: 'OM0RX', product_name: 'rdNexus',
   version: '0.0.0-test.0', version_with_build: '0.0.0.0', install_mode: 'currentUser',
-  main_binary_name: 'OM0RX-xNexus', main_binary_path: payload, bundle_id: 'sk.om0rx.xnexus',
+  main_binary_name: 'rdNexus', main_binary_path: payload, bundle_id: 'sk.om0rx.xnexus',
   copyright: 'Disposable compile fixture', out_file: output, arch: 'x64',
   additional_plugins_path: join(nsis, 'Plugins/x86-unicode/additional'),
   allow_downgrades: 'false', display_language_selector: 'false', install_webview2_mode: 'skip',
@@ -66,7 +66,7 @@ AutoCloseWindow true
 Name "Disposable xNexus payload completion test"
 OutFile "@PROBE@"
 !addplugindir "@PLUGINS@"
-!define MAINBINARYNAME "OM0RX-xNexus"
+!define MAINBINARYNAME "rdNexus"
 !define XN_TEST_NO_UNINSTALL
 !include "@GUARD@"
 Function .onInstFailed
@@ -87,7 +87,7 @@ writeFileSync(probeSource, harness);
 const probeCompile = spawnSync(compiler, ['/V3', probeSource], { cwd: root, encoding: 'utf8', windowsHide: true });
 writeFileSync(join(root, 'marker-compile.log'), (probeCompile.stdout || '') + (probeCompile.stderr || '') + (probeCompile.error?.stack || ''));
 if (probeCompile.status !== 0) throw Error(`Marker probe compile failed: ${root}/marker-compile.log`);
-const payloadPaths = ['OM0RX-xNexus.exe', 'uninstall.exe', 'resources/installer/LICENSE-MIT.tauri', 'resources/hamlib/rigctl.exe'];
+const payloadPaths = ['rdNexus.exe', 'uninstall.exe', 'resources/installer/LICENSE-MIT.tauri', 'resources/hamlib/rigctl.exe'];
 const markerCases = [];
 for (const [index, missing] of [null, ...payloadPaths, 'upgrade-missing-resource'].entries()) {
   const directory = join(root, 'cases', String(index));

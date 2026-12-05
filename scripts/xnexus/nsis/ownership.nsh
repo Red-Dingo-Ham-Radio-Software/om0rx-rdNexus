@@ -184,7 +184,7 @@ Function ${PREFIX}XNScanTree
         StrLen $3 $XNCanonical
         IntOp $3 $3 + 1
         StrCpy $5 $4 "" $3
-        StrCmp $5 "OM0RX-xNexus.exe" scan_checked
+        StrCmp $5 "rdNexus.exe" scan_checked
         StrCmp $5 "uninstall.exe" scan_checked
         StrCmp $5 "resources\hamlib\rigctl.exe" scan_checked
         StrCmp $5 "resources\hamlib\rigctld.exe" scan_checked
@@ -229,7 +229,7 @@ Function ${PREFIX}XNValidateRoot
   IfFileExists "$XNCanonical\${XN_OWNER_FILE}" root_owned
   ${If} $XNRequireOwned = 1
     StrCpy $XNResult 1
-    StrCpy $XNReason "A matching xNexus installation ownership marker is required."
+    StrCpy $XNReason "A matching rdNexus installation ownership marker is required."
     Goto root_done
   ${EndIf}
   System::Call 'kernel32::GetFileAttributesW(w "$XNCanonical") i.r0'
@@ -248,7 +248,7 @@ Function ${PREFIX}XNValidateRoot
     StrCmp $1 "." empty_skip
     StrCmp $1 ".." empty_skip
     StrCpy $XNResult 1
-    StrCpy $XNReason "The selected folder is nonempty and is not owned by xNexus."
+    StrCpy $XNReason "The selected folder is nonempty and is not owned by rdNexus."
     Goto empty_done
     empty_skip:
     FindNext $0 $1
@@ -272,7 +272,7 @@ Function ${PREFIX}XNValidateRoot
     StrCpy $XNReason "Installation ownership marker does not match this product and location."
     Goto root_done
   ${EndIf}
-  StrCpy $XNEntry "$XNCanonical\OM0RX-xNexus.exe"
+  StrCpy $XNEntry "$XNCanonical\rdNexus.exe"
   Call ${PREFIX}XNCheckRegular
   StrCpy $XNEntry "$XNCanonical\uninstall.exe"
   Call ${PREFIX}XNCheckRegular
@@ -316,7 +316,7 @@ Function ${PREFIX}XNCheckClosed
   nsis_tauri_utils::FindProcessCurrentUser "$XNProcessName"
   Pop $0
   StrCpy $XNResult 1
-  StrCpy $XNReason "Close all xNexus windows normally before installing or uninstalling."
+  StrCpy $XNReason "Close rdNexus and OM0RX-xNexus normally before installing or uninstalling."
   ; The pinned plugin reports 0 when found and 1 when not found.
   ${If} $0 = 1
     StrCpy $XNResult 0

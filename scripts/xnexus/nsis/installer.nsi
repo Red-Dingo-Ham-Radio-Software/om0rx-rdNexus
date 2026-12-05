@@ -77,7 +77,7 @@ ${StrLoc}
 !define STARTMENUFOLDER "{{start_menu_folder}}"
 
 !if "${BUNDLEID}" != "sk.om0rx.xnexus"
-  !error "This template is only for OM0RX-xNexus"
+  !error "This template is only for rdNexus"
 !endif
 !if "${INSTALLMODE}" != "currentUser"
   !error "Review ownership and process scope before enabling another install mode"
@@ -205,7 +205,7 @@ Function XNUpgradeNotice
   ${OrIf} ${Silent}
     Abort
   ${EndIf}
-  MessageBox MB_OKCANCEL|MB_ICONINFORMATION "Setup will replace xNexus program files in its existing owned folder. All profiles, queued QSOs, and unrelated files will be kept. Use Windows Installed apps for a separate uninstall." IDOK continue_upgrade
+  MessageBox MB_OKCANCEL|MB_ICONINFORMATION "Setup will replace rdNexus program files in its existing owned folder. All profiles, queued QSOs, and unrelated files will be kept. Use Windows Installed apps for a separate uninstall." IDOK continue_upgrade
   Quit
   continue_upgrade:
   Abort
@@ -252,7 +252,7 @@ FunctionEnd
 ; Uninstaller Pages
 ; 1. Confirm uninstall page
 ; Data retention is explicit. No profile/cache cleanup is performed by uninstall.
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "Remove OM0RX-xNexus program files. Companion drafts, queued QSOs, and all default, named or custom profiles will be kept."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Remove rdNexus program files. Companion drafts, queued QSOs, and all default, named or custom profiles will be kept."
 !define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
 !insertmacro MUI_UNPAGE_CONFIRM
 
@@ -496,7 +496,7 @@ Section Install
   !endif
 
   ; No inherited binary-name migration or registry-derived deletion path.
-  StrCpy $OldMainBinaryName "OM0RX-xNexus.exe"
+  StrCpy $OldMainBinaryName "rdNexus.exe"
 
   ; Save current MAINBINARYNAME for future updates
   WriteRegStr SHCTX "${UNINSTKEY}" "MainBinaryName" "${MAINBINARYNAME}.exe"
@@ -583,6 +583,11 @@ Section Uninstall
   StrCpy $XNPath $INSTDIR
   StrCpy $XNRequireOwned 1
   Call un.XNValidateRoot
+  ${If} $XNResult <> 0
+    Abort "$XNReason"
+  ${EndIf}
+  StrCpy $XNProcessName "rdNexus.exe"
+  Call un.XNCheckClosed
   ${If} $XNResult <> 0
     Abort "$XNReason"
   ${EndIf}
@@ -805,6 +810,12 @@ Function XNValidateInstallerLocations
 FunctionEnd
 
 Function XNRequireOrdinaryClosure
+  StrCpy $XNProcessName "rdNexus.exe"
+  Call XNCheckClosed
+  ${If} $XNResult <> 0
+    Abort "$XNReason"
+  ${EndIf}
+  ; OM0RX-xNexus (before 2.0.0) shares the profiles, data folders and ports.
   StrCpy $XNProcessName "OM0RX-xNexus.exe"
   Call XNCheckClosed
   ${If} $XNResult <> 0

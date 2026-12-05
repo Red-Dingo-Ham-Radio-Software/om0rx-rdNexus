@@ -31,13 +31,13 @@ try {
     try { $testLink.TargetPath=Join-Path $env:WINDIR 'notepad.exe';$testLink.Save() } finally { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($testLink) | Out-Null }
     Pass 'lnk and url targets inspected without execution' { $m=Get-XnShortcutManifest $shortcutRoot;if (@($m.files).Count -ne 2) { throw 'Shortcut coverage lost' };Assert-XnShortcutTargets @($m) }
     $testLink=$testShell.CreateShortcut((Join-Path $shortcutRoot 'ordinary.lnk'))
-    try { $testLink.TargetPath=Join-Path $fixture 'OM0RX-xNexus.exe';$testLink.Save() } finally { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($testLink) | Out-Null }
-    Reject 'arbitrary-named lnk targeting product refused' { Assert-XnShortcutTargets @((Get-XnShortcutManifest $shortcutRoot)) } 'targets xNexus'
+    try { $testLink.TargetPath=Join-Path $fixture 'rdNexus.exe';$testLink.Save() } finally { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($testLink) | Out-Null }
+    Reject 'arbitrary-named lnk targeting product refused' { Assert-XnShortcutTargets @((Get-XnShortcutManifest $shortcutRoot)) } 'targets rdNexus'
 } finally { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($testShell) | Out-Null }
 $urlRoot=Join-Path $fixture 'internet-shortcuts';[IO.Directory]::CreateDirectory($urlRoot) | Out-Null
-[IO.File]::WriteAllText((Join-Path $urlRoot 'ordinary.url'),"[InternetShortcut]`r`nURL=file:///C:/inert/OM0RX-xNexus.exe`r`n")
-Reject 'arbitrary-named url targeting product refused' { Assert-XnShortcutTargets @((Get-XnShortcutManifest $urlRoot)) } 'targets xNexus'
-$collisionRoot=Join-Path $fixture 'shortcut-collision';[IO.Directory]::CreateDirectory((Join-Path $collisionRoot 'OM0RX-xNexus.lnk')) | Out-Null
+[IO.File]::WriteAllText((Join-Path $urlRoot 'ordinary.url'),"[InternetShortcut]`r`nURL=file:///C:/inert/rdNexus.exe`r`n")
+Reject 'arbitrary-named url targeting product refused' { Assert-XnShortcutTargets @((Get-XnShortcutManifest $urlRoot)) } 'targets rdNexus'
+$collisionRoot=Join-Path $fixture 'shortcut-collision';[IO.Directory]::CreateDirectory((Join-Path $collisionRoot 'rdNexus.lnk')) | Out-Null
 Reject 'directory occupying exact shortcut name refused' { Get-XnShortcutManifest $collisionRoot } 'namespace'
 $aliasRoot=Join-Path $fixture 'shortcut-alias';[IO.Directory]::CreateDirectory($aliasRoot) | Out-Null
 [IO.File]::WriteAllText((Join-Path $aliasRoot 'SHORT~1.url'),'inert')

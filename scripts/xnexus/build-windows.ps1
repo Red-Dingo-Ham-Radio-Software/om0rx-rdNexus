@@ -110,7 +110,7 @@ try {
     Run { npm install --prefix $cliRoot --no-save --package-lock=false '@tauri-apps/cli@2.11.5' }
     CheckDistribution
     Run { & "$cliRoot\node_modules\.bin\tauri.cmd" build --config $distribution.configPath --target x86_64-pc-windows-gnu --features radio,custom-protocol --bundles nsis --no-sign }
-    $executable = "$env:CARGO_TARGET_DIR\x86_64-pc-windows-gnu\release\OM0RX-xNexus.exe"
+    $executable = "$env:CARGO_TARGET_DIR\x86_64-pc-windows-gnu\release\$($config.mainBinaryName).exe"
     $imports = & "$MsysRoot\ucrt64\bin\objdump.exe" -p $executable
     if ($LASTEXITCODE -ne 0) { throw 'Unable to audit executable DLL imports.' }
     if ($imports -match 'DLL Name:.*(libgfortran|libstdc\+\+|libquadmath|libwinpthread|libgcc|libfftw)') {
