@@ -9,4 +9,4 @@ rdSuite tool (`tools/msix/build-msix.ps1` in the rdSuite repository) from the fi
 installs (`rdNexus.exe` and its resources). rdNexus has no registration and no activation link.
 
 rdNexus is GPL-3.0. The Store listing links to this repository for the complete source of every
-published version, and the package includes `LICENSE`. Being in the Store adds no terms to the GPL.
+published version, and the package includes `COPYING` and the bundled `licenses` texts, as the installer does. Being in the Store adds no terms to the GPL.
