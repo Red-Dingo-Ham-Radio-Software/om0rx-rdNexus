@@ -152,6 +152,8 @@ mod solar_regions;
 /// two files, and when they drifted every gallery preview silently went blank.
 #[cfg(test)]
 mod sstv_scope_test;
+/// The Microsoft Store build (MSIX): told apart at run time; Start at sign-in is its startup task.
+mod store_package;
 /// ⛔ While a stream watches the station's screen, every credential command is refused, from any
 /// window: the one choke point is the app's handler (`app_commands`).
 mod stream_credentials;
@@ -32989,7 +32991,8 @@ fn set_beta_updates(state: State<'_, SharedEngine>, on: bool) -> Result<AppSnaps
 /// Start Nexus when the operator signs in to this computer — Settings ▸ Start at sign-in, and the
 /// ONE write path for `launch_at_login`. The operating system's login entry is changed FIRST (the
 /// Windows Run key, a macOS LaunchAgent, an XDG autostart file on Linux, through
-/// tauri-plugin-autostart); the choice is recorded and persisted only if that succeeded, so a
+/// tauri-plugin-autostart; in the Microsoft Store build the package's startup task, see
+/// [`store_package`]); the choice is recorded and persisted only if that succeeded, so a
 /// platform that refuses returns the refusal and the switch never claims a state the computer is
 /// not in. Nothing else changes: a launch at sign-in is an ordinary launch, TX-enable latch off.
 #[tauri::command(async)]
@@ -32998,20 +33001,48 @@ fn set_launch_at_login(
     state: State<'_, SharedEngine>,
     on: bool,
 ) -> Result<AppSnapshot, String> {
-    use tauri_plugin_autostart::ManagerExt;
-    let launcher = app.autolaunch();
-    let changed = if on {
-        launcher.enable()
-    } else {
-        launcher.disable()
-    };
-    changed.map_err(|_| "launchAtLoginUnsupported".to_string())?;
+    // The Run key, or the Store package's startup task (`store_package`).
+    store_package::set_login_entry(&app, on)?;
     let mut eng = engine_lock(&state);
     let s = eng.set_launch_at_login(on);
     persist_settings(s.clone(), |e| {
         eprintln!("tempo: failed to persist start at sign-in: {e}")
     });
     Ok(eng.snapshot())
+}
+
+/// The Store build only: make Start at sign-in show what the package's startup task is, once per
+/// start. Settings carried over from the installer build can say on for a Run key that belongs to
+/// the other copy, and the operator can switch the task in Task Manager. Through the one writer,
+/// `Engine::set_launch_at_login`, like the switch itself; a task that cannot be read changes
+/// nothing.
+fn follow_store_startup_task(app: tauri::AppHandle) {
+    if !store_package::is_store_package() {
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("startup-task".into())
+        .spawn(move || {
+            use tauri::Manager;
+            let task = store_package::login_entry_state();
+            let state = app.state::<SharedEngine>();
+            let mut eng = engine_lock(&state);
+            let recorded = eng.settings().launch_at_login;
+            let Some(on) = store_package::corrected_launch_at_login(true, recorded, task) else {
+                return;
+            };
+            tempo_core::applog::info(
+                "startup",
+                &format!(
+                    "start at sign-in follows the Store startup task: {}",
+                    if on { "on" } else { "off" }
+                ),
+            );
+            let s = eng.set_launch_at_login(on).clone();
+            persist_settings(s, |e| {
+                eprintln!("tempo: failed to persist start at sign-in: {e}")
+            });
+        });
 }
 
 /// Record that Remote's one-time "start Nexus at sign-in?" offer was answered, either way, so it
@@ -51638,6 +51669,9 @@ struct UpdateInfo {
     update_available: bool,
     /// The page the frontend opens for the operator to download the new build.
     download_url: String,
+    /// The Microsoft Store build ([`store_package`]): the Store updates it, so "Check for
+    /// updates" says so instead of naming a feed this build never reads.
+    store: bool,
 }
 
 /// All fork package types require an explicit manual release installation.
@@ -51741,6 +51775,7 @@ async fn check_for_update(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
         latest,
         update_available,
         download_url: DOWNLOAD_PAGE_URL.to_string(),
+        store: store_package::is_store_package(),
     })
 }
 
@@ -55976,6 +56011,10 @@ fn build_app(d: BuildDeps) -> tauri::Result<tauri::App> {
             // an unreferenced module: bug #10, the 4K operator who re-dragged the same corner
             // every session.
             window_state::install(app.handle());
+            // The Microsoft Store build: Start at sign-in is the package's startup task, and the
+            // switch follows it (`store_package`). Off the UI thread; nothing outside the Store
+            // build.
+            follow_store_startup_task(app.handle().clone());
             // Clear the installer the last automatic update left in Temp (Windows; off the UI
             // thread, best-effort, never fails the start).
             // Fork builds never delete upstream updater leftovers.

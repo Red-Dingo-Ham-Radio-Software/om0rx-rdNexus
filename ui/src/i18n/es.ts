@@ -10187,6 +10187,7 @@ export const ES: PartialCatalog = {
   "update.readyDownloaded": "Nexus {{version}} está listo para instalar ({{percent}}% descargado)",
   "update.unknownError": "Error desconocido",
   "update.unreadable": "No se pudo leer la información de la última versión",
+  "update.store": "Microsoft Store mantiene rdNexus actualizado (tienes {{current}})",
   "update.upToDate": "Tienes la última versión de Nexus ({{current}})",
   "watchlist.add.cqOnly.label": "Solo CQ",
   "watchlist.add.cqOnly.title": "Avisar solo con una llamada de CQ",

@@ -924,6 +924,7 @@ export const JA: PartialCatalog = {
   "update.checkFailed": "アップデートサーバーに接続できず、更新を確認できませんでした",
   "update.upToDate": "最新のNexus（{{current}}）を使用中です",
   "update.unreadable": "最新リリースの情報を読み取れませんでした",
+  "update.store": "rdNexus は Microsoft Store が最新の状態に保ちます（現在 {{current}}）",
   "crash.title": "{{label}}でエラーが発生しました",
   "crash.hint": "Nexusの他の部分は動作を続けています — 無線機には触れていません。レールから別のセクションを選ぶか、下の詳細をコピーしてバグ報告に貼り付けてください。",
   "crash.reload": "ウィンドウを再読み込み",

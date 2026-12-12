@@ -1676,17 +1676,11 @@ impl Client {
         app: &tauri::AppHandle<R>,
         args: &Value,
     ) -> Result<Value, String> {
-        use tauri_plugin_autostart::ManagerExt;
         let on = args["on"]
             .as_bool()
             .ok_or_else(|| word(Refusal::BadArguments.code()))?;
-        let launcher = app.autolaunch();
-        let changed = if on {
-            launcher.enable()
-        } else {
-            launcher.disable()
-        };
-        changed.map_err(|_| "launchAtLoginUnsupported".to_string())?;
+        // The Run key, or the Store package's startup task (`store_package`).
+        crate::store_package::set_login_entry(app, on)?;
         self.local(Local::LaunchAtLogin, args, "")
     }
 

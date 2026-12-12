@@ -208,3 +208,30 @@ describe('Settings ▸ Check for updates', () => {
     expect(check).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('the Microsoft Store build', () => {
+  // Its updates come from the Store. The release page offers the installer, which would put a
+  // second copy of rdNexus beside the Store's.
+  const STORE: UpdateInfo = { ...INFO, store: true }
+
+  it('never prompts a download at launch, even when the feed names a newer build', async () => {
+    check.mockResolvedValue(STORE)
+    await maybeCheckForUpdate()
+    expect(toasts).not.toHaveBeenCalled()
+  })
+
+  it('answers Check for updates with the Store and the running version, and offers nothing to click', async () => {
+    check.mockResolvedValue(STORE)
+    await checkForUpdateManual()
+    expect(toasts).toHaveBeenCalledTimes(1)
+    expect(toasts.mock.calls[0][0]).toBe(t('update.store', { current: '1.6.1' }))
+    expect(toasts.mock.calls[0][0]).toContain('Microsoft Store')
+    expect(toasts.mock.calls[0][3]).toBeUndefined()
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('leaves the installer build as it was (positive control)', async () => {
+    await checkForUpdateManual()
+    expect(toasts.mock.calls[0][0]).not.toContain('Microsoft Store')
+  })
+})

@@ -5246,6 +5246,8 @@ export interface UpdateInfo {
   updateAvailable: boolean
   /** The download page to open (GitHub Releases). */
   downloadUrl: string
+  /** The Microsoft Store build: the Store updates it. Absent from older builds. */
+  store?: boolean
 }
 
 /** One keyboard-mode F-key macro as the operator saved it (Rust `KeyboardMacro`) — RTTY's

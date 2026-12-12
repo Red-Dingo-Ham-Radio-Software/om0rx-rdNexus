@@ -199,7 +199,14 @@ windows-core = "0.61"
 # SMBIOS table and the registry's MachineGuid. Already in the build through tempo-audio and
 # street-map at this version (MIT OR Apache-2.0), so this adds features, not a crate. Dwm: the
 # main window cloaked while a launch maximises it hidden (`window_state::maximize_hidden`).
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Registry", "Win32_System_SystemInformation"] }
+# Packaging_Appx: whether this process runs from the Microsoft Store's MSIX package
+# (`store_package::is_store_package`). A feature, not a crate.
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Storage_Packaging_Appx", "Win32_System_Registry", "Win32_System_SystemInformation"] }
+# Start at sign-in in the Store build: the package's startup task (`store_package`), through
+# WinRT's `Windows.ApplicationModel.StartupTask`. NOT A NEW CRATE: `windows` 0.62.2 is already in
+# this build through tempo-stream (MIT OR Apache-2.0, compatible with our GPL-3.0-only); this
+# names it here with two more of its features.
+windows = { version = "0.62.2", features = ["ApplicationModel", "Foundation"] }
 
 [dev-dependencies]
 # The same crate as above with one more feature, for this crate's tests only: `test_util`, the log

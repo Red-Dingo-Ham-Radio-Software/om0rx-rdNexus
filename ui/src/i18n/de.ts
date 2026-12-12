@@ -3802,6 +3802,7 @@ export const DE: PartialCatalog = {
   "update.checkFailed": "Update-Server für die Update-Prüfung nicht erreichbar",
   "update.upToDate": "Sie haben das neueste Nexus ({{current}})",
   "update.unreadable": "Informationen zur neuesten Version nicht lesbar",
+  "update.store": "Der Microsoft Store hält rdNexus aktuell (Sie haben {{current}})",
   "setup.health.title": "Einrichtungsstatus",
   "setup.health.rig.title.link": "CAT noch nicht getestet — Rig-Steuerung öffnen",
   "setup.health.rig.title.plain": "CAT noch nicht getestet — unten Test CAT verwenden",

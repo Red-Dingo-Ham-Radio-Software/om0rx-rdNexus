@@ -873,6 +873,9 @@ const MAY_REACH: &[&str] = &[
     // WebView2's browser keys off in each window as Tauri makes it: one setting of the webview's
     // own, and nothing else.
     "crate::browser_keys::init",
+    // Start at sign-in on this computer: its Run key, or the Store package's startup task. It
+    // changes this computer's login entry and starts nothing of a station.
+    "crate::store_package::set_login_entry",
     // A JS8 sound's event and its built-in tone, made as samples for this computer's headset: it
     // reads no file and opens nothing.
     "crate::js8_sounds::Js8SoundEvent",

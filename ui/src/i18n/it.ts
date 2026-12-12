@@ -89,6 +89,7 @@ export const IT: PartialCatalog = {
   "update.checkFailed": "Impossibile raggiungere il server degli aggiornamenti per verificarli",
   "update.upToDate": "Hai l'ultima versione di Nexus ({{current}})",
   "update.unreadable": "Impossibile leggere le informazioni sull'ultima versione",
+  "update.store": "Microsoft Store mantiene aggiornato rdNexus (hai la {{current}})",
   "crash.title": "{{label}} ha avuto un errore",
   "crash.hint": "Il resto di Nexus è ancora in funzione: la radio non è stata toccata. Scegli un'altra sezione dalla barra laterale, o copia i dettagli qui sotto in una segnalazione di bug.",
   "crash.reload": "Ricarica finestra",

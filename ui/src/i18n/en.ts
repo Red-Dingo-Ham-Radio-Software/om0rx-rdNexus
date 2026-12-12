@@ -1196,6 +1196,7 @@ export const EN = {
   'update.checkFailed': 'Could not reach the update server to check for updates',
   'update.upToDate': "You're on the latest Nexus ({{current}})",
   'update.unreadable': "Couldn't read the latest release info",
+  'update.store': 'The Microsoft Store keeps rdNexus up to date (you have {{current}})',
 
   // ── Crash fallback & external links ─────────────────────────────────────────────────
   // `{{label}}` names the surface that crashed ("Connect", "Nexus", "The needed window");

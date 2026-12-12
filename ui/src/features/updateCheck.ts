@@ -40,6 +40,7 @@ export async function maybeCheckForUpdate(
 ): Promise<void> {
   const info = await checkForUpdate().catch(() => null)
   if (!info) return // offline / fetch error — stay silent
+  if (info.store) return // the Microsoft Store updates this build
   if (!info.updateAvailable || !info.latest) return
   if (localStorage.getItem(LS_DISMISSED) === info.latest) return
   if (await selfUpdated) return // its banner is the prompt
@@ -137,6 +138,12 @@ export async function checkForUpdateManual(): Promise<void> {
   const info = await checkForUpdate().catch(() => null)
   if (!info) {
     pushToast(t('update.checkFailed'), 'error')
+    return
+  }
+  // The Microsoft Store build: the Store installs its updates, and the release page offers only
+  // the installer, which would put a second copy beside it.
+  if (info.store) {
+    pushToast(t('update.store', { current: info.current }), 'info')
     return
   }
   if (info.updateAvailable && info.latest) {

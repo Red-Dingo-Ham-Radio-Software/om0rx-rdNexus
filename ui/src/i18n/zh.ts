@@ -80,6 +80,7 @@ export const ZH: PartialCatalog = {
   "update.checkFailed": "无法连接更新服务器以检查更新",
   "update.upToDate": "你已是最新版的 Nexus（{{current}}）",
   "update.unreadable": "无法读取最新发布信息",
+  "update.store": "Microsoft Store 会让 rdNexus 保持最新（当前 {{current}}）",
   "crash.title": "{{label}} 遇到了错误",
   "crash.hint": "Nexus 的其余部分仍在运行——电台未被改动。请从侧栏选择其他版块，或将下方详情复制进错误报告。",
   "crash.reload": "重新加载窗口",

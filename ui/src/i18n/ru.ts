@@ -90,6 +90,7 @@ export const RU: PartialCatalog = {
   "update.checkFailed": "Не удалось связаться с сервером обновлений",
   "update.upToDate": "У вас последняя версия Nexus ({{current}})",
   "update.unreadable": "Не удалось прочитать сведения о последнем выпуске",
+  "update.store": "rdNexus обновляется через Microsoft Store (у вас {{current}})",
   "crash.title": "В {{label}} произошла ошибка",
   "crash.hint": "Остальная часть Nexus продолжает работать — трансивер не затронут. Выберите другой раздел на боковой панели или скопируйте приведённые ниже сведения в отчёт об ошибке.",
   "crash.reload": "Перезагрузить окно",
