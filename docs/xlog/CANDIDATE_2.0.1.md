@@ -33,3 +33,22 @@ apart from the version. The build tells at run time whether it runs from a packa
 | clippy `-D warnings` | 4 errors, none in changed lines |
 | rdSuite MSIX tool (`620b4d9`), dummy payloads | rdNexus manifest declares the startup task; rdLog unchanged |
 | Not run | browser probe (its Windows path handling fails before any scenario), a test-signed MSIX install |
+
+## Windows package (2026-12-12)
+
+- **Source:** `7f13ed9c9`, canonical `main`, clean (`be061d3b8` pushed to om0rx-rdNexus `main`; this
+  reservation commit not yet pushed when built).
+- **Guard:** external wrapper `OM0RX-xLog\.build\xnexus-rdnexus201-package-7g`, a copy of the 2.0.0 wrapper with
+  only the expected version changed (LTO off, 16 codegen units, 7 GiB job, 1 job; admission 8 GiB physical,
+  6 GiB commit; floors 2 GiB). Nothing closed or paused: 17.7 GiB physical free at the start. 09:19-10:24 UTC;
+  peak 5.45 GiB; status passed.
+- **Evidence:** `.build/xnexus-rdnexus201-package-7g/evidence/20261212T0919382797859Z-504ad81eba644d9394a935591c4b95bc`.
+- **Receipt:** `target/xnexus-provenance/2.0.1.json` (unsigned, not installed).
+- **Installer:** `rdNexus_2.0.1_x64-setup.exe`, 357,938,181 bytes, SHA-256
+  `700597BC1E8093B9396BB26F457468904AF24DCD2445D830415001EBD9D37DBA`.
+- **Audit:** `target/xnexus-audit/2.0.1/receipt.json`, passed, not launched, not installed (payload
+  `rdNexus.exe` product rdNexus 2.0.1). The release `rdNexus.exe` carries `rdNexusStartup`; the UI bundle built
+  with it (`ui/dist`) carries the Store update message (the exe embeds the UI compressed, so a string search of
+  the exe finds neither that message nor an older control message).
+- **Not done:** publishing, installation and first launch on Windows, the MSIX package and its test-signed
+  install, the macOS and Linux builds (no change there).
