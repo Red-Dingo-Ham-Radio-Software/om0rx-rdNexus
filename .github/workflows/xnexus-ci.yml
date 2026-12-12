@@ -30,7 +30,12 @@ jobs:
           toolchain: '1.93.1'
       - run: node --test scripts/xnexus/fork-policy.test.mjs
       - run: npm --prefix ui ci
+      # tsc -b && vite build outgrows the default ~2 GB V8 heap on macos-15
+      # (JavaScript heap out of memory); scripts/xnexus/build-windows.ps1
+      # raises it locally for the same reason.
       - run: npm --prefix ui run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
   desktop:
     if: github.repository == 'Red-Dingo-Ham-Radio-Software/om0rx-rdNexus'
     strategy:
@@ -72,7 +77,7 @@ jobs:
         with:
           msystem: UCRT64
           update: true
-          install: make tar curl unzip mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-gcc-fortran mingw-w64-ucrt-x86_64-fftw mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-nasm
+          install: make tar curl unzip diffutils mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-gcc-fortran mingw-w64-ucrt-x86_64-fftw mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-nasm
       - shell: msys2 {0}
         run: |
           bash scripts/xnexus/prepare-windows-deps.sh
