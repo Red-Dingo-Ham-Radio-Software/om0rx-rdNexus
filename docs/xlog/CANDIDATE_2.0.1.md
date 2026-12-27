@@ -52,3 +52,13 @@ apart from the version. The build tells at run time whether it runs from a packa
   the exe finds neither that message nor an older control message).
 - **Not done:** publishing, installation and first launch on Windows, the MSIX package and its test-signed
   install, the macOS and Linux builds (no change there).
+
+## Microsoft Store package (checked 2026-12-27, not submitted)
+
+- `rdNexus-2.0.1-windows-x64-store.msix`, 78,154,055 bytes, SHA-256
+  `0501DBD186DD5A393ADA4C400B5287FB165360F8F1DFCD915CA2D75B823A12CB`; identity `RedDingo.rdNexus`, 2.0.1.0, x64,
+  unsigned (the Store signs it).
+- **Same program files as the published installer:** 38 of 38 identical by SHA-256 in the installer, the payload and
+  the unpacked package.
+- **Manifest:** startup task `rdNexusStartup`, off; `runFullTrust`; `unvirtualizedResources`.
+- **Not done:** first start on Windows, installing the package, reviewer instructions, screenshots, submission.
