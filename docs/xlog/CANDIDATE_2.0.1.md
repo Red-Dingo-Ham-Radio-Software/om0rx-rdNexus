@@ -61,4 +61,7 @@ apart from the version. The build tells at run time whether it runs from a packa
 - **Same program files as the published installer:** 38 of 38 identical by SHA-256 in the installer, the payload and
   the unpacked package.
 - **Manifest:** startup task `rdNexusStartup`, off; `runFullTrust`; `unvirtualizedResources`.
-- **Not done:** first start on Windows, installing the package, reviewer instructions, screenshots, submission.
+- **First start on Windows:** done from the payload with empty test folders and no radio: setup, the sections that work
+  without a radio, closing, second start; no error in the log.
+- **Hand-over:** reviewer instructions and five screenshots are ready.
+- **Not done:** installing the package, the startup task, any radio, submission.
