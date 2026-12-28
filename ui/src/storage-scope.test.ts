@@ -135,6 +135,8 @@ export const PER_SURFACE = [
   // The 2-D maps' style, Atlas or Dark (features/mapStyle): how THIS window's flat map and 2-D globe
   // look, one record for Connect's map and the APRS map, like the Layers panel's fold.
   'nexus.map.style',
+  // How large the 2-D maps draw received stations (features/stationDots): this window's maps, like the style.
+  'nexus.map.stationDots',
   'nexus.operate.layout',
   // Which side Operate's rail stands on (layout L5): a layout choice of THIS window, like the
   // Classic / Roster pick on either side of it.

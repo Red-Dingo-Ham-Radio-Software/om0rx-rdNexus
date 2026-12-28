@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Microsoft Store build (rdNexus): Start at sign-in keeps working after a Store update.** In the Store package it is a Windows startup task (Task Manager ▸ Startup apps lists it as rdNexus) instead of a Run entry naming the package's versioned folder, which the next update removed and an uninstall left behind. Turning it on also removes the installer build's own entry, so the two copies never both start, and at every start the switch shows what Windows has. The installer build is unchanged.
 - **Microsoft Store build (rdNexus): Check for updates says the Store keeps rdNexus up to date** and offers no download, which would have installed a second copy beside it.
 
+### Added
+- **Station dots (rdNexus): choose how large the map draws the stations you receive.** Map layers ▸ Station dots has Normal, Small and Smallest, for the Globe, Flat and Beam maps; Normal is the size there was. Names and click areas keep their size, and each window keeps its own choice.
+
 ### Changed
+- **The Heard-you paths (TX) are easier to see (rdNexus):** thicker, brighter dashes with a stronger dark edge on the Globe, Flat and Beam maps. The Heard-by-you paths (RX) stay as quiet as they were.
 - **rdNexus 2.0.0: OM0RX-xNexus is now rdNexus, part of rdSuite.** The window, the top bar, the macOS app (`rdNexus.app`) and its executable carry the new name, and the version goes to 2.0.0. Help has **About rdNexus** ("rdNexus by OM0RX", part of rdSuite, ham radio software developed by Oliver OM0RX, support oliver@om0rx.com, based on Nexus by KD9TAW under GPL-3.0, with the public source linked), **Support (e-mail)**, **User guide** and **rdSuite website** (https://rdsuite.om0rx.com). Your settings, logbook, keychain entries and data folders are unchanged: the bundle identifier `sk.om0rx.xnexus` and every data folder name stay as they were. On a Mac the old `OM0RX-xNexus.app` can be deleted once rdNexus is installed. The Windows installer scripts (`scripts/xnexus/`) still expect the OM0RX-xNexus names; a Windows rdNexus installer that replaces OM0RX-xNexus is a separate step.
 
 ### Added

@@ -115,6 +115,8 @@ import { StateBlock } from './StateBlock'
 import { usePaletteKey } from '../usePaletteRoles'
 import { STANDARD_MAP, STANDARD_SKY, type MapToken, type SkyToken } from '../features/skins'
 import { mapPaletteFor, useMapStyle } from '../features/mapStyle'
+import { STATION_DOT_SCALE, useStationDots } from '../features/stationDots'
+import { StationDotsPick } from './StationDotsPick'
 import { MapStylePick } from './MapStylePick'
 import { MOON_DISC, SUN_DISC, drawMoon, drawSun } from '../features/skyGlyphs'
 import { bandRings, flareFootprint, sunWarmth, warmSunInk, XRAY_LIVE_SECS, type FlareNoaa } from '../flareNow'
@@ -872,6 +874,11 @@ export const GETTING_OUT = '#3ddc6a' // a station that heard ME
 export const PATH_RX = '#8fb8d8'
 const PATH_TX_DASH = [5, 4] // dashes — "getting out"
 const PATH_RX_DASH = [1, 3] // dots — "hearing"
+/** How a path line is inked: its own line and the dark casing under it. TX is the heavier and the more
+ *  opaque of the two: the thin green dashes were lost on the light map's land, sea and relief, and
+ *  "who hears me" is the picture the operator turned the layer on for. RX stays the quiet set. */
+export const PATH_TX_LINE = { width: 1.8, alpha: 1, casing: 3.8, casingAlpha: 1 } as const
+export const PATH_RX_LINE = { width: 1.1, alpha: 0.75, casing: 2.6, casingAlpha: 0.45 } as const
 
 /** #rrggbb → rgba(r,g,b,0) — a zero-alpha gradient end stop of the SAME hue.
  * 'transparent' is rgba(0,0,0,0): fine under 'lighter' compositing but it dirties
@@ -1073,6 +1080,7 @@ export function MapView({
   // marker inks from `inkWellRef`, a display well (the dark palette), so the light theme's dark inks
   // never land on dark land. The 3-D globe does not read it.
   const [mapStyle, setMapStyle] = useMapStyle()
+  const [stationDots, setStationDots] = useStationDots()
   const stylePalette = mapPaletteFor(mapStyle)
   const inkWellRef = useRef<HTMLSpanElement>(null)
   // Opening-pulse tick: the main nowMs clock is a 60 s greyline tick, far too
@@ -1881,6 +1889,8 @@ export function MapView({
     // `ms` scales every marker + marker label with the size of the map, so the icons read at
     // wall-display distance instead of staying pane-sized. See `markerScaleFor`.
     const ms = markerScale
+    // The received stations' dots alone, by the operator's choice (features/stationDots).
+    const ds = ms * STATION_DOT_SCALE[stationDots]
     // RESIZE ONLY ON A REAL SIZE CHANGE. Assigning canvas.width/height DISCARDS the
     // backing store and allocates a fresh one even when the value is identical — and
     // this effect's deps carry `pulseTick` (1 s) and `aprsTick` (2 s), so the
@@ -2986,7 +2996,7 @@ export function MapView({
     // true radial on the AEQD beam map, and gets cut at the antimeridian in world view.
     // Nothing here is per-projection.
     if (me && (txLines.length > 0 || rxLines.length > 0)) {
-      const drawPaths = (lines: MapPath[], color: string, dash: number[], layerAlpha: number) => {
+      const drawPaths = (lines: MapPath[], color: string, dash: number[], layerAlpha: number, line: { width: number; alpha: number; casing: number; casingAlpha: number }) => {
         if (lines.length === 0) return
         ctx.setLineDash(dash)
         for (const ln of lines) {
@@ -2994,20 +3004,20 @@ export function MapView({
           path(greatCircle(me, ln.ll))
           // A dark casing under each dash — MARKER_HALO's trick, for a line: the path keeps its
           // exact colour and still reads over the light land and sea, the relief and the greyline.
-          ctx.globalAlpha = layerAlpha * 0.45 * ln.fade
+          ctx.globalAlpha = layerAlpha * line.casingAlpha * ln.fade
           ctx.strokeStyle = MARKER_HALO
-          ctx.lineWidth = 2.6
+          ctx.lineWidth = line.casing
           ctx.stroke()
-          ctx.globalAlpha = layerAlpha * 0.75 * ln.fade
+          ctx.globalAlpha = layerAlpha * line.alpha * ln.fade
           ctx.strokeStyle = color
-          ctx.lineWidth = 1.1
+          ctx.lineWidth = line.width
           ctx.stroke()
         }
         ctx.setLineDash([])
         ctx.globalAlpha = 1
       }
-      drawPaths(rxLines, PATH_RX, PATH_RX_DASH, layers.rxPaths.opacity)
-      drawPaths(txLines, GETTING_OUT, PATH_TX_DASH, layers.txPaths.opacity)
+      drawPaths(rxLines, PATH_RX, PATH_RX_DASH, layers.rxPaths.opacity, PATH_RX_LINE)
+      drawPaths(txLines, GETTING_OUT, PATH_TX_DASH, layers.txPaths.opacity, PATH_TX_LINE)
     }
 
     // Live spots — the cluster/RBN/PSKR firehose + own decodes, placed by grid or
@@ -3054,7 +3064,7 @@ export function MapView({
           continue
         }
         ctx.beginPath()
-        ctx.arc(p[0], p[1], (sp.heardMe ? 3.5 : 2.8) * ms, 0, Math.PI * 2)
+        ctx.arc(p[0], p[1], (sp.heardMe ? 3.5 : 2.8) * ds, 0, Math.PI * 2)
         ctx.fillStyle = sp.heardMe ? GETTING_OUT : bandColor(sp.band)
         ctx.fill()
         // The contrast step that makes a band colour survive whatever it landed on. Drawn on
@@ -3082,7 +3092,7 @@ export function MapView({
         }
         if (sp.heardMe) {
           ctx.beginPath()
-          ctx.arc(p[0], p[1], 4.5 * ms, 0, Math.PI * 2)
+          ctx.arc(p[0], p[1], 4.5 * ds, 0, Math.PI * 2)
           ctx.strokeStyle = GETTING_OUT
           ctx.lineWidth = 1 * ms
           ctx.stroke()
@@ -3093,7 +3103,7 @@ export function MapView({
         if (rar) {
           ctx.beginPath()
           ctx.setLineDash([2 * ms, 2 * ms])
-          ctx.arc(p[0], p[1], 5.5 * ms, 0, Math.PI * 2)
+          ctx.arc(p[0], p[1], 5.5 * ds, 0, Math.PI * 2)
           ctx.strokeStyle = rar
           ctx.lineWidth = 1.2 * ms
           ctx.stroke()
@@ -3191,7 +3201,7 @@ export function MapView({
         const ageF = s.presence === 'active' ? 1 : s.presence === 'idle' ? 0.75 : 0.5
         const ringed = (byNeed && nc) || isSel
         // Needed stations are drawn larger so they pop out of the field.
-        const r = (byNeed && nc ? baseR + 2.5 : baseR) * ms
+        const r = (byNeed && nc ? baseR + 2.5 : baseR) * ds
         const fill = byNeed ? (nc ?? (s.worked ? cssVar('--text-faint') : cssVar(v))) : cssVar(v)
         // In Need mode, dim worked-and-not-needed so the ones worth working pop.
         const dim = byNeed && s.worked && !nc ? 0.5 : 1
@@ -3384,7 +3394,7 @@ export function MapView({
     // cssVar memo is emptied at the top of this effect).
     void theme
     void colourRoles
-  }, [me, myQth, myGrid, showQth, kind, streetView, streetScale, devScale, markerScale, colorBy, pathMode, outlook, view, size, layers, placed, placedSpots, placedDxped, txLines, rxLines, mufStations, auroraPts, auroraOn, auroraPic, pca, capPic, cqzones, sats, reliefReady, basemapRev, prop, selStation, selectedCall, needByCall, theme, colourRoles, mapStyle, stylePalette, nowMs, skyMs, scrubHour, focusBand, pulseTick, xrayEff, flareActive, flarePulsing, flareHafNow, flareFoot, flareRings, ringLabels, hoverKey, focusSat, placedMyParks, coverageDim, coverageGridGeo, workedZones, aprs, selectedAprs, aprsFadeAfterMin, aprsTtlMin, aprsTick, satFav, satChaseRev, aprsNowSec, aprsTracks, aprsTrailMin, aprsLabels, followAt, focusLL])
+  }, [me, myQth, myGrid, showQth, kind, streetView, streetScale, devScale, markerScale, stationDots, colorBy, pathMode, outlook, view, size, layers, placed, placedSpots, placedDxped, txLines, rxLines, mufStations, auroraPts, auroraOn, auroraPic, pca, capPic, cqzones, sats, reliefReady, basemapRev, prop, selStation, selectedCall, needByCall, theme, colourRoles, mapStyle, stylePalette, nowMs, skyMs, scrubHour, focusBand, pulseTick, xrayEff, flareActive, flarePulsing, flareHafNow, flareFoot, flareRings, ringLabels, hoverKey, focusSat, placedMyParks, coverageDim, coverageGridGeo, workedZones, aprs, selectedAprs, aprsFadeAfterMin, aprsTtlMin, aprsTick, satFav, satChaseRev, aprsNowSec, aprsTracks, aprsTrailMin, aprsLabels, followAt, focusLL])
 
   // THE SUN + RADIATING ENERGY — the flare layer's animated half, on its own
   // transparent canvas at ~20 fps, mounted ONLY while a flare is active and the
@@ -4313,6 +4323,7 @@ export function MapView({
               narrow={prop != null && size.w > 0 && size.w < OVERLAYS_SIDE_BY_SIDE_PX}
             >
               <MapStylePick pick={mapStyle} onPick={setMapStyle} />
+              <StationDotsPick size={stationDots} onPick={setStationDots} />
               {(Object.keys(layers) as LayerKey[]).map((k) => (
                 // At street scale the world-scale fields show no detail: dimmed, saying why. Their
                 // state is the operator's and is never touched here.

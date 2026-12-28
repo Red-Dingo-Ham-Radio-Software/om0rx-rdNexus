@@ -4159,6 +4159,11 @@ export const EN = {
   'map.style.atlas': 'Atlas',
   'map.style.dark': 'Dark',
   'map.style.theme': "Theme's own",
+  'map.dots.label': 'Station dots',
+  'map.dots.title': 'How large the Globe, Flat and Beam maps draw the stations you receive and the live spots. Smaller dots leave more of a busy map to see; names and click areas keep their size.',
+  'map.dots.normal': 'Normal',
+  'map.dots.small': 'Small',
+  'map.dots.smallest': 'Smallest',
 
   // Hover tooltips. The station line is pure measurement and is not here at all. Each of
   // these carries its own leading separator where it is an appended clause.
