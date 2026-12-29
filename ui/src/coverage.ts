@@ -5,6 +5,8 @@
 // Both callers previously carried their own copy of this loop. They agreed, which is
 // the problem: two identical reductions drift the moment one is touched, and neither
 // had a test because reaching them meant standing up a map.
+import type { GeoPermissibleObjects } from 'd3-geo'
+import { gridToLatLon } from './grid'
 import type { LoggedQso } from './types'
 
 /** The unique 4-character Maidenhead squares the operator has worked.
@@ -21,4 +23,29 @@ export function workedGridSet(log: readonly LoggedQso[]): Set<string> {
     if (g.length >= 4) set.add(g.slice(0, 4))
   }
   return set
+}
+
+/** The squares as one shape (each 2° × 1°), so one path draws them all; null when there is none to
+ *  draw. A text that names no place is skipped.
+ *
+ *  ⚠️ THE RINGS RUN CLOCKWISE, north up. d3-geo works on the sphere, where a ring bounds two areas,
+ *  and takes the one on its clockwise side: a ring the other way round is the whole globe EXCEPT the
+ *  square, and the fill tints the entire map (it did, until this was turned). */
+export function gridSquaresShape(grids: Iterable<string>): GeoPermissibleObjects | null {
+  const polys: number[][][][] = []
+  for (const g of grids) {
+    const c = gridToLatLon(g)
+    if (!c) continue
+    const [w, e, s, n] = [c.lon - 1, c.lon + 1, c.lat - 0.5, c.lat + 0.5]
+    polys.push([
+      [
+        [w, s],
+        [w, n],
+        [e, n],
+        [e, s],
+        [w, s],
+      ],
+    ])
+  }
+  return polys.length === 0 ? null : ({ type: 'MultiPolygon', coordinates: polys } as unknown as GeoPermissibleObjects)
 }

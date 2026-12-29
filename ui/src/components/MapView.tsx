@@ -50,6 +50,7 @@ import type { Theme } from '../useTheme'
 import { getAurora, getDeclination, getPca, getSatellites, getLogStats, getOtaMapSpots, getPotaActivator } from '../api'
 import type { MyPark } from '../api'
 import { logSource } from '../features/logSource'
+import { gridSquaresShape } from '../coverage'
 // CQ-zone boundaries (HB9HIL hamradio-zones-geojson, MIT — see NOTICE): bundled
 // as a raw asset and fetched lazily so the 2.7 MB never loads until toggled on.
 import cqzonesUrl from '../data/cqzones.geojson?url'
@@ -1844,30 +1845,8 @@ export function MapView({
       live = false
     }
   }, [coverageOn, coverageDim, workedZones])
-  // A MultiPolygon of the worked 4-char grid cells (each 2°×1°), rebuilt only when the set changes
-  // — one path() call draws them all.
-  const coverageGridGeo = useMemo(() => {
-    if (!workedGrids || workedGrids.size === 0) return null
-    const polys: number[][][][] = []
-    for (const g of workedGrids) {
-      const c = gridToLatLon(g)
-      if (!c) continue
-      const w = c.lon - 1
-      const e = c.lon + 1
-      const s = c.lat - 0.5
-      const n = c.lat + 0.5
-      polys.push([
-        [
-          [w, s],
-          [e, s],
-          [e, n],
-          [w, n],
-          [w, s],
-        ],
-      ])
-    }
-    return { type: 'MultiPolygon', coordinates: polys } as unknown as GeoPermissibleObjects
-  }, [workedGrids])
+  // The worked squares as one shape, rebuilt only when the set changes.
+  const coverageGridGeo = useMemo(() => (workedGrids ? gridSquaresShape(workedGrids) : null), [workedGrids])
 
 
   // Draw.

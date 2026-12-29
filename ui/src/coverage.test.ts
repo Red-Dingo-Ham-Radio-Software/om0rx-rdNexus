@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { workedGridSet } from './coverage'
+import { geoArea } from 'd3-geo'
+import { gridSquaresShape, workedGridSet } from './coverage'
 import { answerFrom } from './features/logAnswers'
 import type { LoggedQso } from './types'
 
@@ -54,5 +55,20 @@ describe('the worked-grids answer the coverage layers read', () => {
     expect(answer).toEqual([...workedGridSet(log)])
     expect(new Set(answer)).toEqual(workedGridSet(log))
     expect(answer, 'the fixture must reach the fold, the trim and the skip').toEqual(['FN31', 'EN52', 'JO31'])
+  })
+})
+
+describe('gridSquaresShape', () => {
+  // The rings ran the other way round once: each was then the whole globe except its square, and one
+  // worked square tinted the entire map.
+  it('covers the squares themselves, not the globe around them', () => {
+    const square = (2 * Math.PI) / 180 * (Math.sin((51 * Math.PI) / 180) - Math.sin((50 * Math.PI) / 180))
+    expect(geoArea(gridSquaresShape(['JO40']) as never)).toBeCloseTo(square, 5)
+    expect(geoArea(gridSquaresShape(['JO40', 'EN52', 'QF56']) as never)).toBeLessThan(0.002)
+  })
+
+  it('skips a text that names no square, and is null with nothing to draw', () => {
+    expect(gridSquaresShape(['????'])).toBeNull()
+    expect(gridSquaresShape([])).toBeNull()
   })
 })
