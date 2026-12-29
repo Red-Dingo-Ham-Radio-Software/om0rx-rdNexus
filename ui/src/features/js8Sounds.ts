@@ -24,6 +24,10 @@ import { t } from '../i18n'
 
 export const JS8_SOUND_EVENTS = ['cq', 'hb', 'ack', 'directed', 'inbox', 'callNew', 'callOld'] as const
 export type Js8SoundEvent = (typeof JS8_SOUND_EVENTS)[number]
+/** rdNexus's own: a contact was logged, in any mode (Settings `qsoLoggedSound`). It plays through the
+ *  same player, files and output as JS8Call's seven, and is not one of the JS8 rows. */
+export const QSO_LOGGED_SOUND = 'qsoLogged'
+export type NotifySoundEvent = Js8SoundEvent | typeof QSO_LOGGED_SOUND
 
 const rowKey = (r: Js8ActivityRow): string => `${r.atMs}|${r.freqHz}|${r.mine ? 1 : 0}|${r.text}`
 
@@ -137,7 +141,11 @@ function whyNot(reason: unknown): string {
 }
 
 /** Why nothing played at all. */
-function nothingPlayed(reason: unknown): string {
+function nothingPlayed(ev: NotifySoundEvent, reason: unknown): string {
+  if (ev === QSO_LOGGED_SOUND) {
+    const tx = reason === 'txDevice' || reason === 'txDefault' || reason === 'txUnsure'
+    return tx ? t('qsoSound.tx') : t('qsoSound.failed')
+  }
   switch (reason) {
     case 'txDevice':
       return t('js8.sound.txDevice')
@@ -159,7 +167,7 @@ function nothingPlayed(reason: unknown): string {
  * gone) is named once per reason. `always` names either every time, for Settings' Test, and `route`
  * is the output and TX audio devices the Settings form holds, so Test plays where the form says.
  */
-export async function playJs8Sound(ev: Js8SoundEvent, file?: string | null, always = false, route?: Js8SoundRoute): Promise<void> {
+export async function playJs8Sound(ev: NotifySoundEvent, file?: string | null, always = false, route?: Js8SoundRoute): Promise<void> {
   const path = file?.trim() || null
   try {
     const played = route ? await playJs8SoundHere(ev, path, route) : await playJs8SoundHere(ev, path)
@@ -171,10 +179,10 @@ export async function playJs8Sound(ev: Js8SoundEvent, file?: string | null, alwa
       }
     }
   } catch (reason) {
-    const key = `\u0000${String(reason)}`
+    const key = `${ev === QSO_LOGGED_SOUND ? ev : ''}\u0000${String(reason)}`
     if (always || !told.has(key)) {
       told.add(key)
-      pushToast(nothingPlayed(reason), 'error', 12_000)
+      pushToast(nothingPlayed(ev, reason), 'error', 12_000)
     }
   }
 }

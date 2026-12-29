@@ -5493,6 +5493,11 @@ pub struct AppSnapshot {
     /// clears the cockpit's DX fields just like a manual log does.
     #[serde(default)]
     pub logged_tick: u32,
+    /// Bumped once for each contact the operator made that is now in a log, the Logbook's or a
+    /// contest's: never for a refused duplicate, an import, a sync, an edit or a contact another
+    /// program logged. The UI plays the logged-contact sound on it (Settings `qsoLoggedSound`).
+    #[serde(default)]
+    pub contact_tick: u32,
     /// Bumped on every band change, by any route — the cockpits clear their call boxes on
     /// change (the FT DX call, the JS8 To box, the JTTY Call box, the log strip's call).
     #[serde(default)]

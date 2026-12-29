@@ -337,7 +337,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
       'depth', 'deep', 'auto cq', 'cq', 'hound', 'fox', 'dxpedition', 'auto log', 'blocked',
       'ap decode', 'f low', 'f high', 'tune',
       'tx period', 't/r period', 'disable tx after 73', 'tune power', 'low power tune',
-      'atu power', 'loop antenna', 'db reports', 'comments', 'reports to comments'],
+      'atu power', 'loop antenna', 'db reports', 'comments', 'reports to comments',
+      'log sound', 'logged sound', 'sound when a contact is logged'],
   },
   // The weak-signal modes and the beacons, under one heading (2026-10, the Settings regroup):
   // five sections an operator rarely needs, so the page scans as one row until they are wanted.

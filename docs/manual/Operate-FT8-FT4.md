@@ -227,6 +227,7 @@ At startup Nexus reads compound calls (slashed calls such as `W1AW/7`) from your
 | `disable_tx_after_73` | true | Disarm TX after S&P final 73 |
 | `double_click_sets_tx` | true | Double-click arms TX |
 | `clear_dx_after_log` | false | DX fields persist after log entry |
+| `qso_logged_sound` | false | A sound (a tone, or your WAV file) for each contact you log |
 | `prompt_to_log` | false | Silent auto-log on QSO completion |
 | `prefer_rrr` | false | Roger with RR73 (not bare RRR) |
 | `cq_max_calls` | None | CQ repeats indefinitely |

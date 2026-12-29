@@ -1796,6 +1796,7 @@ fn a_js8_sound_here_is_its_built_in_tone_in_this_computers_headset() {
     for (name, event) in [
         ("directed", Js8SoundEvent::Directed),
         ("cq", Js8SoundEvent::Cq),
+        ("qsoLogged", Js8SoundEvent::QsoLogged),
     ] {
         let tone = tone_at(event, 48_000);
         assert!(!tone.is_empty(), "premise: {name} has a tone");

@@ -9847,6 +9847,14 @@ export const EN = {
   'settings.digital.preferRrr.label': 'Roger with RRR (not RR73)',
   'settings.digital.preferRrr.hint':
     'Acknowledge the final report with a bare RRR (partner still owes a 73) instead of the combined RR73. Off = RR73 (modern FT8 practice).',
+  'settings.digital.qsoSound.label':
+    'Sound when a contact is logged',
+  'settings.digital.qsoSound.hint':
+    'Plays once for each contact you log, in any mode, contests included; not for imports, syncs or a duplicate that is refused. A tone, or a WAV file you choose. The output is the one the JS8 sounds use.',
+  'qsoSound.tx':
+    'The logged-contact sound did not play: its output is, or cannot be told apart from, a device your radio transmits from, and a sound there could key the radio on VOX. Choose a specific output that is not the radio’s in Settings ▸ Digital ▸ Digital (FT8/FT4) ▸ Logging Behavior.',
+  'qsoSound.failed':
+    'The logged-contact sound did not play: its output is not on this computer now, or would not open. The output is set in Settings ▸ Digital ▸ Digital (FT8/FT4) ▸ Logging Behavior.',
   'settings.digital.clearDxAfterLog.label': 'Clear DX call after logging',
   'settings.digital.clearDxAfterLog.hint':
     'Wipe the DX Call / DX Grid fields once a contact is logged (WSJT-X option, off by default).',

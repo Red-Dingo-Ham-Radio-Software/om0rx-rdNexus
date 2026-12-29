@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Microsoft Store build (rdNexus): Check for updates says the Store keeps rdNexus up to date** and offers no download, which would have installed a second copy beside it.
 
 ### Added
+- **A sound when a contact is logged (rdNexus).** Settings ▸ Digital ▸ Digital (FT8/FT4) ▸ Logging Behavior ▸ Sound when a contact is logged, off until you switch it on: a tone of its own or a WAV file you choose, with Test and Reset to built-in. It plays once for each contact you log, in any mode, the FT8/FT4 auto-log and contests included, and not for an import, a sync, an edit or a duplicate that is refused. The contact is in the log before the sound starts, so a missing file never holds it up: the tone plays instead. It shares its output with the JS8 sounds, and never plays on a device set as your radio's TX audio, where it could key the radio on VOX.
 - **Station dots (rdNexus): choose how large the map draws the stations you receive.** Map layers ▸ Station dots has Normal, Small and Smallest, for the Globe, Flat and Beam maps; Normal is the size there was. Names and click areas keep their size, and each window keeps its own choice.
 
 ### Changed

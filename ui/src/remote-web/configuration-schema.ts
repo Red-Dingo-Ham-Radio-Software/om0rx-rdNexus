@@ -226,6 +226,7 @@ export const SETTINGS_KEYS = [
   'bandEdgeTones',
   'cwIdAfter73',
   'clearDxAfterLog',
+  'qsoLoggedSound',
   'doubleClickSetsTx',
   'tuneTimeoutSecs',
   'swrStopEnabled',
@@ -397,6 +398,8 @@ export const NEWER_SETTINGS = {
   js8ResetActivity: false,
   // …and one that predates JS8Call's colours and fonts draws every JS8 pane in the theme's.
   js8PaneStyle: { light: {}, dark: {}, fonts: {} },
+  // …and one that predates the logged-contact sound plays none: off.
+  qsoLoggedSound: false,
   // OM0RX-xNexus: a station without Answer callers and the autopilot has neither: both off.
   automation: { answerCallers: false, autopilotEnabled: false },
 } as const
@@ -667,6 +670,7 @@ export const SETTINGS_SHAPES = {
   "bandEdgeTones": "boolean",
   "cwIdAfter73": "boolean",
   "clearDxAfterLog": "boolean",
+  "qsoLoggedSound": "boolean",
   "doubleClickSetsTx": "boolean",
   "tuneTimeoutSecs": "number",
   "swrStopEnabled": "boolean",

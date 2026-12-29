@@ -137,6 +137,7 @@ import { PskCockpit as PskCockpitView } from './components/PskCockpit'
 import { Js8Cockpit as Js8CockpitView, type Js8ListSettings } from './components/Js8Cockpit'
 import { JttyCockpit as JttyCockpitView } from './components/JttyCockpit'
 import { Js8SoundPlayer } from './components/Js8SoundPlayer'
+import { QsoLoggedSound } from './components/QsoLoggedSound'
 import { js8ComposeConfig } from './js8Compose'
 import { SstvView as SstvViewScreen } from './components/SstvView'
 import { AprsCockpit as AprsCockpitView } from './components/AprsCockpit'
@@ -4818,6 +4819,8 @@ function App() {
               />
             </div>
           )}
+          {/* The logged-contact sound, in every mode and from every screen: on no feature toggle. */}
+          <QsoLoggedSound tick={snap?.contactTick} on={settings?.qsoLoggedSound === true} file={settings?.js8SoundFiles?.qsoLogged} />
           {/* JS8Call's sounds from whichever screen is showing (Js8SoundPlayer): beside the JS8 host,
               not inside it, and handed nothing about the view, so the screen shown never decides
               whether a sound plays. */}

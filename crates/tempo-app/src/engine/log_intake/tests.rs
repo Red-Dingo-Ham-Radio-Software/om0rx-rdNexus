@@ -42,7 +42,7 @@ fn an_intake_contact_leaves_the_ft_session_alone() {
     let before = (
         format!("{:?}", e.stalled_qso),
         format!("{:?}", e.band_change_qso),
-        e.logged_tick,
+        (e.logged_tick, e.contact_tick),
         format!("{:?}", e.snapshot().qso),
     );
     let e = Mutex::new(e);
@@ -54,7 +54,7 @@ fn an_intake_contact_leaves_the_ft_session_alone() {
     let after = (
         format!("{:?}", e.stalled_qso),
         format!("{:?}", e.band_change_qso),
-        e.logged_tick,
+        (e.logged_tick, e.contact_tick),
         format!("{:?}", e.snapshot().qso),
     );
     assert_eq!(after, before, "the FT session is exactly as it was");

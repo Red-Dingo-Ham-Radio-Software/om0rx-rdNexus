@@ -3450,6 +3450,12 @@ pub struct Settings {
     /// Consumed by the UI's DX-target fields.
     #[serde(default)]
     pub clear_dx_after_log: bool,
+    /// Play a sound when a contact is logged (off by default): a tone of its own, or the WAV file
+    /// `js8_sound_files` holds under `qsoLogged`, on `js8_sound_device`, so it is held off the
+    /// radio's TX audio by the same check at every play (`tempo_audio::notify_sound`). The window
+    /// plays it once the contact is in the log, so no sound file can hold logging up.
+    #[serde(default)]
+    pub qso_logged_sound: bool,
     /// WSJT-X: "Double-click on call sets Tx enable" (stock default ON). Off =
     /// a double-click sets everything up but the operator arms TX themselves.
     #[serde(default = "default_on")]
@@ -7426,6 +7432,7 @@ impl Default for Settings {
             band_edge_tones: true,
             cw_id_after_73: false,
             clear_dx_after_log: false,
+            qso_logged_sound: false,
             double_click_sets_tx: true,
             tune_timeout_secs: 12,
             tune_power_pct: None, // None = never touch the operator's power
@@ -15353,6 +15360,30 @@ mod tests {
         assert!(
             !typed("js8ResetActivities"),
             "control: a near miss is not found"
+        );
+    }
+
+    /// The logged-contact sound: off by default and for an upgrader, its camelCase wire key, a round
+    /// trip of the choice, and the TS mirror.
+    #[test]
+    fn qso_logged_sound_defaults_off_and_round_trips() {
+        assert!(!Settings::default().qso_logged_sound);
+        let json = serde_json::to_string(&Settings::default()).unwrap();
+        assert!(json.contains("\"qsoLoggedSound\":false"), "the wire key");
+        let old: Settings = serde_json::from_str(r#"{"mycall":"W9XYZ"}"#).unwrap();
+        assert!(!old.qso_logged_sound, "an upgrader hears nothing new");
+        let on: Settings = serde_json::from_str(
+            r#"{"qsoLoggedSound":true,"js8SoundFiles":{"qsoLogged":"C:\\Sounds\\logged.wav"}}"#,
+        )
+        .unwrap();
+        assert!(on.qso_logged_sound);
+        let back: Settings = serde_json::from_str(&serde_json::to_string(&on).unwrap()).unwrap();
+        assert_eq!(back, on);
+        assert_eq!(back.js8_sound_files["qsoLogged"], "C:\\Sounds\\logged.wav");
+        let ts = include_str!("../../../ui/src/types.ts");
+        assert!(
+            ts.contains("  qsoLoggedSound?: boolean"),
+            "ui/src/types.ts Settings is missing `qsoLoggedSound`"
         );
     }
 

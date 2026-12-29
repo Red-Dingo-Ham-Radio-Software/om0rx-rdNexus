@@ -24,6 +24,10 @@
 //! plays NOTHING, not even the tone: falling back to another output could land on the very device
 //! the check refused.
 //!
+//! rdNexus's logged-contact sound (Settings ▸ Digital ▸ Digital (FT8/FT4) ▸ Logging Behavior, `qsoLoggedSound`) is an
+//! eighth event here, `qsoLogged`: the same files, output and refusals, so there is one player and
+//! one transmit check for every sound a file can be picked for.
+//!
 //! Nothing here writes, and nothing here transmits.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -35,7 +39,8 @@ use tempo_codec::sound_file::{read_sound_file, SoundClip, SoundFileRefusal};
 
 use crate::SharedEngine;
 
-/// JS8Call's seven notification events, by the names Settings `js8Sounds` holds.
+/// JS8Call's seven notification events, by the names Settings `js8Sounds` holds, and a contact
+/// logged in any mode (Settings `qsoLoggedSound`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Js8SoundEvent {
@@ -46,6 +51,7 @@ pub enum Js8SoundEvent {
     Inbox,
     CallNew,
     CallOld,
+    QsoLogged,
 }
 
 impl Js8SoundEvent {
@@ -58,6 +64,7 @@ impl Js8SoundEvent {
             Self::Inbox => "inbox",
             Self::CallNew => "callNew",
             Self::CallOld => "callOld",
+            Self::QsoLogged => "qsoLogged",
         }
     }
 
@@ -72,6 +79,7 @@ impl Js8SoundEvent {
             Self::Inbox => (784.0, true),
             Self::CallNew => (698.0, false),
             Self::CallOld => (554.0, false),
+            Self::QsoLogged => (659.0, true),
         }
     }
 }
@@ -291,7 +299,7 @@ fn play_on(
         PlayRefusal::TxUnsure => SoundRefusal::TxUnsure,
         PlayRefusal::NoDevice => SoundRefusal::NoDevice,
         PlayRefusal::Failed(why) => {
-            eprintln!("nexus: a JS8 sound did not play: {why}");
+            eprintln!("nexus: a notification sound did not play: {why}");
             SoundRefusal::Failed
         }
     })
@@ -438,6 +446,37 @@ mod tests {
             &picked,
         );
         assert_eq!(why, Some(SoundRefusal::Network), "picked this run");
+    }
+
+    /// The logged-contact sound is one of these: by its wire name, with a tone no other event has,
+    /// its own saved file, and the tone (never silence, never a stop) when that file is gone.
+    #[test]
+    fn a_logged_contact_has_its_own_tone_and_file() {
+        let ev: Js8SoundEvent = serde_json::from_str("\"qsoLogged\"").unwrap();
+        assert_eq!(ev, Js8SoundEvent::QsoLogged);
+        for other in [
+            Js8SoundEvent::Cq,
+            Js8SoundEvent::Hb,
+            Js8SoundEvent::Ack,
+            Js8SoundEvent::Directed,
+            Js8SoundEvent::Inbox,
+            Js8SoundEvent::CallNew,
+            Js8SoundEvent::CallOld,
+        ] {
+            assert_ne!(ev.tone(), other.tone(), "{other:?}");
+        }
+        let dir = scratch("logged");
+        let path = dir.join("logged.wav");
+        std::fs::write(&path, tiny_wav()).unwrap();
+        let path = path.to_string_lossy().into_owned();
+        let mut s = Settings::default();
+        s.js8_sound_files.insert(ev.key().into(), path.clone());
+        let (clip, why) = clip_for(&s, ev, Some(&path), &BTreeSet::new());
+        assert_eq!((clip.rate, why), (12_000, None), "its saved file");
+        let _ = std::fs::remove_dir_all(&dir);
+        let (clip, why) = clip_for(&s, ev, Some(&path), &BTreeSet::new());
+        assert_eq!(why, Some(SoundRefusal::Missing));
+        assert_eq!(clip.rate, tempo_audio_rate(), "the tone instead");
     }
 
     /// The window reads each refusal by name (`ui/src/features/js8Sounds.ts`).

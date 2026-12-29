@@ -90,7 +90,7 @@ it('keeps the browser allow-list inside the exposed settings and off anything th
   for (const key of ['mycall', 'licenseClass', 'serialPort', 'rigModel', 'audioIn', 'audioOut', 'txLevel', 'betaUpdates', 'clusterHosts',
     'saveWav', 'saveQsoWav', 'dialMhz', 'band', 'txEven', 'txWatchdogMin', 'tunePowerPct', 'soundTxState', 'announceVerbosity', 'alertCq',
     'specialOp', 'qsyEnabled', 'radios', 'activeRadio', 'ampFollowBand', 'rxGain', 'fdActive', 'lotwAutoUpload', 'js8Autoreply',
-    'js8Groups', 'js8RxBlocklist', 'js8AvoidAllcall', 'js8ResetActivity', 'js8PaneStyle',
+    'js8Groups', 'js8RxBlocklist', 'js8AvoidAllcall', 'js8ResetActivity', 'js8PaneStyle', 'qsoLoggedSound',
     'wantedCalls', 'blockedCalls', 'pounceThreshold', 'satDopplerOff', 'rotatorPort', 'unassistedMode', 'openingRegional'])
     expect(writable, key).not.toContain(key)
 })

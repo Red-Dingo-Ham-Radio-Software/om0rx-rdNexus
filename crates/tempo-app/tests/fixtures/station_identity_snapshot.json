@@ -29,6 +29,7 @@
   "bandChangeTick": null,
   "chatCq": "off",
   "clearTick": null,
+  "contactTick": null,
   "conversations": [],
   "fieldDay": null,
   "harqRescues": 0,

@@ -214,6 +214,7 @@
   "bandEdgeTones": true,
   "cwIdAfter73": false,
   "clearDxAfterLog": false,
+  "qsoLoggedSound": false,
   "doubleClickSetsTx": true,
   "tuneTimeoutSecs": 12,
   "splitMode": "none",

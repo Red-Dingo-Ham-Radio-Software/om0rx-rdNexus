@@ -310,6 +310,7 @@ import { Js8ListsSettings } from './Js8ListsSettings'
 import { Js8PaneStyleSettings } from './Js8PaneStyleSettings'
 import { SettingsAutomation } from './SettingsAutomation'
 import { pickJs8SoundFile } from '../api'
+import { QsoLoggedSoundSettings } from './QsoLoggedSoundSettings'
 import { resolveTarget, sectionsForTab, type SettingsTabId } from '../settings/registry'
 import { EXPERIENCE_LEVELS, featurePreset, foldsSettings, screensTurnedOff, startsFolded, targetOpens } from '../settings/experience'
 import { describeRadioRouting, ROUTE_MODES, ROUTE_MODE_LABEL, type RouteLine } from '../settings/describeRouting'
@@ -9762,6 +9763,18 @@ export function SettingsPanel({
                   </label>
                   <span className="settings-hint">{t('settings.digital.clearDxAfterLog.hint')}</span>
                 </div>
+
+                <QsoLoggedSoundSettings
+                  form={form}
+                  setOn={(on) => updateBool('qsoLoggedSound', on)}
+                  pickSoundFile={pickJs8SoundFile}
+                  setSoundFile={setJs8SoundFile}
+                  outputs={audio.output}
+                  outputLabel={(d) => audioLabel(d, 'output')}
+                  setSoundDevice={(d) => update('js8SoundDevice', d)}
+                  locked={locked}
+                  setAtStation={setAtStation}
+                />
               </div>
             </div>
 

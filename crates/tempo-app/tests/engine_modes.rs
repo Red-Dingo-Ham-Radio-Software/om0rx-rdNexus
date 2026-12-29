@@ -177,6 +177,8 @@ fn field_day_mode_logs_through_the_engine() {
     let fr = run_st.snapshot().field_day.expect("run field day status");
     let fs = sp.snapshot().field_day.expect("sp field day status");
     assert_eq!(fr.qso_count, 1, "runner log: {:?}", fr.log);
+    // The sequencer logged it: one contact made, which the logged-contact sound plays on.
+    assert_eq!(run_st.snapshot().contact_tick, 1);
     assert_eq!(fs.qso_count, 1, "sp log: {:?}", fs.log);
     // Runner logged the S&P's exchange and vice versa.
     assert_eq!(fr.log[0].call, "K2DEF");

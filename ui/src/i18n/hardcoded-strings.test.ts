@@ -853,6 +853,10 @@ const MIGRATED = [
   // The JS8 sounds from any screen, and a sound file's notice when it cannot play — migrated from birth.
   'components/Js8SoundPlayer.tsx',
   'features/js8Sounds.ts',
+  // rdNexus (2026-12-29): the logged-contact sound and its settings row, born catalogued.
+  'components/QsoLoggedSound.tsx',
+  'components/QsoLoggedSoundSettings.tsx',
+  'components/SoundOutputPicker.tsx',
   // rdNexus (2026-11-30): Help ▸ About rdNexus, born catalogued. Its names, addresses and links
   // are tokens from rdsuite.ts, passed to the catalog as values.
   'components/AboutDialog.tsx',

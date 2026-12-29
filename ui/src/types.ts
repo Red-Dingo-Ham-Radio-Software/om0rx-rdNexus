@@ -5604,8 +5604,8 @@ export interface Settings {
     dark: Record<string, string>
     fonts: Record<string, { family: string; sizePt: number }>
   }
-  /** The WAV file each of those plays, by event (JS8Call's notification paths). None, the default,
-   *  plays the built-in tone. Paths on this computer: the Remote page never has them. */
+  /** The WAV file each of those plays, by event (JS8Call's notification paths), and the
+   *  logged-contact sound's under `qsoLogged`. None, the default, plays the built-in tone. Paths on this computer: the Remote page never has them. */
   js8SoundFiles?: Record<string, string>
   /** The output the JS8 sounds play on, by device name; empty or absent is the system default. A
    *  device the station transmits from is refused at every play (VOX safety). */
@@ -6048,6 +6048,9 @@ export interface Settings {
   /** WSJT-X "CW ID after 73" — key MYCALL in CW after the final over (default off). */
   cwIdAfter73?: boolean
   clearDxAfterLog?: boolean
+  /** Play a sound when a contact is logged (default off): its own tone, or the WAV file
+   *  `js8SoundFiles` holds under `qsoLogged`, on `js8SoundDevice`. */
+  qsoLoggedSound?: boolean
   doubleClickSetsTx?: boolean
   /** Tune carrier auto-release (seconds). */
   tuneTimeoutSecs?: number
@@ -6844,6 +6847,10 @@ export interface AppSnapshot {
   /** Bumped every time a QSO is logged, by any path (backend auto-log included).
    * App fires the "clear DX call after logging" wipe on change. */
   loggedTick?: number
+  /** Bumped once for each contact the operator made that is now in a log, the Logbook's or a
+   * contest's: never for a refused duplicate, an import, a sync, an edit or a contact another
+   * program logged. The logged-contact sound plays on it. Absent from an older station. */
+  contactTick?: number
   /** Bumped on every band change, by any route (a move within one band never bumps it). The
    * cockpits clear their call boxes on change: the FT8/FT4 DX call and grid, the JS8 To box,
    * the JTTY Call box and the log strip's un-logged call. */

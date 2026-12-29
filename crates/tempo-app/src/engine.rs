@@ -4628,6 +4628,12 @@ pub struct Engine {
     /// "clear DX call after logging" wipe on the auto-log path, which used to be
     /// invisible to the frontend because it intercepted only its own log actions.
     logged_tick: u32,
+    /// Bumped ONCE for each contact the operator made that is now IN a log, the Logbook's or a
+    /// contest's ([`Self::note_contact_made`]). Unlike `logged_tick` it does not move for a contact
+    /// the duplicate guard refused, and it does move for a contest contact. An import, a sync, an
+    /// edit and a contact another program logged never move it. The UI plays the logged-contact
+    /// sound on it; nothing in the engine reads it.
+    contact_tick: u32,
     /// Bumped on every BAND change, by any route ([`Engine::on_band_change`]): the cockpits
     /// clear their call boxes on change (the FT DX call and grid, the JS8 To box, the JTTY Call
     /// box, the log strip's un-logged call). A move within one band never bumps it.
@@ -7978,6 +7984,7 @@ impl Engine {
             udp_free_text: None,
             rx_freq_clear_tick: 0,
             logged_tick: 0,
+            contact_tick: 0,
             band_change_tick: 0,
             pending_udp_clear: None,
             pending_udp_qsos: std::collections::VecDeque::new(),
@@ -16556,6 +16563,7 @@ impl Engine {
         }
         if logged {
             self.persist_fd_log(); // journal every contact — a crash loses nothing
+            self.note_contact_made();
             self.jtty_contact_logged(call);
         }
         Ok(logged)
@@ -16691,6 +16699,7 @@ impl Engine {
         }
         if logged.contains(&true) {
             self.persist_fd_log(); // journal every contact — a crash loses nothing
+            self.note_contact_made();
             self.jtty_contact_logged(call);
         }
         Ok(logged)
@@ -16818,6 +16827,7 @@ impl Engine {
         }
         if logged {
             self.persist_fd_log(); // journal every contact — a crash loses nothing
+            self.note_contact_made();
             self.jtty_contact_logged(call);
         }
         Ok(logged)
@@ -19625,6 +19635,12 @@ impl Engine {
         }
     }
 
+    /// A contact the operator made is in a log: count it once ([`Self::contact_tick`]). Called
+    /// where the row has landed, never where it is only offered. It counts and does nothing else.
+    fn note_contact_made(&mut self) {
+        self.contact_tick = self.contact_tick.wrapping_add(1);
+    }
+
     /// `from_hold`: the contact was kept by the confirm-before-log hold, which stamped its
     /// activation then ([`Self::stamp_hold`]). `gridless`: an FT8/FT4 contact the station gave no
     /// grid in ([`HeldQso::gridless`]).
@@ -19933,6 +19949,7 @@ impl Engine {
         // This copy, which every queue below carries, carries the id the log gave it.
         let (mut appended, persisted) = self.station.append(vec![rec], sync);
         let rec = appended.pop().expect("one contact in, one out");
+        self.note_contact_made();
         // In the log: JTTY's Log QSO prompt for this station is answered.
         self.jtty_contact_logged(&rec.call);
         self.push_to_hrd(&rec);
@@ -33622,6 +33639,7 @@ contact yourself."
         s.udp_free_text = self.udp_free_text.clone();
         s.rx_freq_clear_tick = self.rx_freq_clear_tick;
         s.logged_tick = self.logged_tick;
+        s.contact_tick = self.contact_tick;
         s.band_change_tick = self.band_change_tick;
         s.work_tick = self.work_tick;
         s.work_view = self.work_view.clone();
@@ -36438,6 +36456,7 @@ contact yourself."
         self.observe_late_reply(decodes, slot);
         if fd_logged {
             self.persist_fd_log();
+            self.note_contact_made();
         }
         if sequence_advanced {
             self.reset_tx_watchdog();
@@ -57642,6 +57661,103 @@ mod tests {
         );
     }
 
+    /// The logged-contact sound rides `contact_tick`: once for each contact that lands in the
+    /// Logbook, by the log form, a Remote browser and the FT sequencer's own auto-log alike.
+    #[test]
+    fn contact_tick_moves_once_for_each_contact_on_every_logbook_path() {
+        let mut e = Engine::new("K2DEF", "FN31", 0);
+        e.set_tier(Tier::Ft8);
+        let start = e.snapshot().contact_tick;
+        let made = |e: &Engine| e.snapshot().contact_tick.wrapping_sub(start);
+
+        e.log_qso(e.qso_record("W1FRM".into(), None, None));
+        assert_eq!(made(&e), 1, "the log form");
+        let remote = e.qso_record("W1REM".into(), None, Some(-5));
+        assert!(!matches!(
+            e.log_qso_for_sync(remote),
+            LogWriteOutcome::Duplicate
+        ));
+        assert_eq!(made(&e), 2, "a Remote browser");
+
+        // The FT sequencer's auto-log, the whole contact through the decoder.
+        assert!(e.settings().auto_log, "premise: Auto-log is on");
+        e.call_station_with_grid("W9XYZ", Some("en37"));
+        e.ingest_decodes_for_test(&[dec_snr("K2DEF W9XYZ -10", -7)], 1);
+        assert_eq!(made(&e), 2, "a contact under way is not one made");
+        e.ingest_decodes_for_test(&[dec_snr("K2DEF W9XYZ RR73", -7)], 3);
+        assert_eq!(e.stored_log().len(), 3, "premise: it was logged");
+        assert_eq!(made(&e), 3, "the auto-log");
+        e.ingest_decodes_for_test(&[dec_snr("K2DEF W9XYZ RR73", -7)], 5);
+        assert_eq!(made(&e), 3, "his repeated RR73 is not another contact");
+    }
+
+    /// …and never for a duplicate the guard refused, an edit, an import, a QSL mark, a sync's own
+    /// echo or a delete.
+    #[test]
+    fn contact_tick_stays_put_for_a_refused_duplicate_and_every_change_that_is_no_contact() {
+        use tempo_core::logbook::{adif_header, adif_record, QslVia, UploadOutcome};
+        let mut e = Engine::new("K2DEF", "FN31", 0);
+        e.log_qso(e.qso_record("W9XYZ".into(), None, None));
+        let (made, asked) = (e.snapshot().contact_tick, e.snapshot().logged_tick);
+
+        e.log_qso(e.qso_record("W9XYZ".into(), None, None));
+        assert_eq!(e.stored_log().len(), 1, "premise: refused");
+        assert_ne!(e.snapshot().logged_tick, asked, "control: it was offered");
+        assert_eq!(e.snapshot().contact_tick, made, "a refused duplicate");
+
+        let mut edited = e.stored_log()[0].as_ref().clone();
+        edited.comment = Some("fixed".into());
+        let id = edited.id.unwrap();
+        assert!(e.update_qso(id, edited));
+        assert!(e.mark_qsl_sent(id, Some(QslVia::Bureau)));
+        assert_eq!(e.snapshot().contact_tick, made, "an edit and a QSL mark");
+
+        e.import_adif(&(adif_header() + &adif_record(&qrec("N0IMP", "40m"))));
+        assert_eq!(e.stored_log().len(), 2, "premise: imported");
+        assert_eq!(e.snapshot().contact_tick, made, "an import");
+
+        let pushed = e.stored_log()[0].as_ref().clone();
+        assert!(e.stamp_qrz_upload(&pushed, UploadOutcome::Accepted, 1, None));
+        let echo = adif_record(&e.stored_log()[0]);
+        assert_eq!(e.merge_lotw_own_echo(&echo, 2), 1, "premise: it promotes");
+        assert!(e.delete_qso(id));
+        assert_eq!(e.snapshot().contact_tick, made, "a sync and a delete");
+
+        e.log_qso(e.qso_record("K7ABC".into(), None, None));
+        assert_eq!(
+            e.snapshot().contact_tick,
+            made.wrapping_add(1),
+            "control: the next contact still counts"
+        );
+    }
+
+    /// A contest contact goes to the contest log, not through `log_qso_inner`, and counts the same:
+    /// typed by hand, worked through a bird, and one row per county of a line is one contact.
+    #[test]
+    fn contact_tick_moves_once_for_each_contest_contact() {
+        let mut e = Engine::new("W9XYZ", "EN61", 0);
+        e.set_frequency(14.250, "20m", "USB");
+        let mut s = e.settings().clone();
+        s.fd_active = true;
+        s.fd_class = "3A".into();
+        s.fd_section = "WI".into();
+        e.apply_settings(s);
+        let (made, asked) = (e.snapshot().contact_tick, e.snapshot().logged_tick);
+        assert!(e.fd_log_manual("K1ABC", "2A", "EMA", "CW").unwrap());
+        assert_eq!(e.snapshot().contact_tick, made.wrapping_add(1), "typed");
+        let ex = vec![
+            ("CLASS".to_string(), "1D".to_string()),
+            ("SECTION".to_string(), "IL".to_string()),
+        ];
+        assert!(e.contest_log_satellite("W1AW", &ex, "PH", None).unwrap());
+        assert_eq!(e.snapshot().contact_tick, made.wrapping_add(2), "a bird");
+        assert_eq!(
+            e.snapshot().logged_tick,
+            asked,
+            "control: the Logbook's own count never sees a contest contact"
+        );
+    }
+
     /// The desktop log view reloads on `log_tick`, so it must move on EVERY kind of change —
     /// an append and each of the rewrites a Remote browser can make — or the shack's list
     /// keeps addressing rows that a browser's delete has shifted.
@@ -65298,6 +65414,11 @@ mod tests {
         );
         let fd = e.snapshot().field_day.expect("the contest workspace is up");
         assert_eq!(fd.qso_count, 2, "two QSOs, one per county");
+        assert_eq!(
+            e.snapshot().contact_tick,
+            1,
+            "one contact on the air: the logged-contact sound plays once"
+        );
         assert_eq!(fd.points, 4, "two CW contacts, 2 points each");
         assert_eq!(fd.mult_count, Some(2), "COOK and DUPG, each a county");
         let worked: Vec<(&str, String)> = fd
@@ -65357,6 +65478,7 @@ mod tests {
             Vec::<bool>::new()
         );
         assert_eq!(e.snapshot().field_day.expect("up").qso_count, 6);
+        assert_eq!(e.snapshot().contact_tick, 2, "no contact, no sound");
     }
 
     /// ⭐ **Each county of a line is dupe-checked on its own, and the others still count.**

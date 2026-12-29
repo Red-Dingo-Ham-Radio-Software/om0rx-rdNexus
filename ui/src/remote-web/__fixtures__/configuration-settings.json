@@ -241,6 +241,7 @@
     "qrzLastSyncUnix": 0,
     "qrzLogbookUpload": false,
     "qrzSyncHours": 1,
+    "qsoLoggedSound": false,
     "qsyCadence": 6,
     "qsyEnabled": false,
     "qsySet": [

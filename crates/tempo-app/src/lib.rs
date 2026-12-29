@@ -1074,6 +1074,7 @@ impl AppState {
             udp_free_text: None,
             rx_freq_clear_tick: 0,
             logged_tick: 0,
+            contact_tick: 0,
             band_change_tick: 0,
             hunt: None,
             activation: None,
