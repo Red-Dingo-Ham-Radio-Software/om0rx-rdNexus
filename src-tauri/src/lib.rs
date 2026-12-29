@@ -6528,6 +6528,72 @@ mod logbook_startup_tests {
         }
     }
 
+    /// A window still on `about:blank` when the launch reaches it is asked again until it is on the
+    /// page it waits on. On a busy PC, WebView2 was that late, and the start failed.
+    #[test]
+    fn a_window_still_on_about_blank_is_asked_again() {
+        use std::time::Duration;
+        let page = |s: &str| tauri::Url::parse(s).expect("url");
+        let mut asked = 0;
+        let found = waiting_address(
+            || {
+                asked += 1;
+                Ok(page(if asked <= 2 {
+                    "about:blank"
+                } else {
+                    "http://tauri.localhost/blank.html"
+                }))
+            },
+            Duration::from_secs(5),
+            Duration::from_millis(1),
+        )
+        .expect("an address");
+        assert_eq!(
+            app_address(&found).map(|u| u.to_string()).as_deref(),
+            Some("http://tauri.localhost/")
+        );
+        assert_eq!(asked, 3, "and not asked again once it is there");
+    }
+
+    /// A window that never leaves `about:blank` ends the wait at the limit, with no app address
+    /// beside it: the launch then says so, as it always did.
+    #[test]
+    fn a_window_that_stays_on_about_blank_ends_the_wait() {
+        use std::time::Duration;
+        let limit = Duration::from_millis(20);
+        let started = std::time::Instant::now();
+        let mut asked = 0;
+        let found = waiting_address(
+            || {
+                asked += 1;
+                Ok(tauri::Url::parse("about:blank").expect("url"))
+            },
+            limit,
+            Duration::from_millis(1),
+        )
+        .expect("an address");
+        assert!(started.elapsed() >= limit, "not before the limit");
+        assert!(asked > 1, "asked more than once");
+        assert_eq!(app_address(&found), None);
+    }
+
+    /// An address that cannot be read is reported at once, not waited out.
+    #[test]
+    fn a_window_address_that_cannot_be_read_is_an_error_at_once() {
+        use std::time::Duration;
+        let mut asked = 0;
+        let found = waiting_address(
+            || {
+                asked += 1;
+                Err("the webview is gone".to_string())
+            },
+            Duration::from_secs(5),
+            Duration::from_millis(1),
+        );
+        assert_eq!(found, Err("the webview is gone".to_string()));
+        assert_eq!(asked, 1);
+    }
+
     /// ⛔ A SECOND LAUNCH DURING A CONVERSION STANDS DOWN, BEFORE IT DOES ANYTHING. Driven with a
     /// real conversion held part way: `migrate_log` resolves each contact while it holds its
     /// lock, so a resolver that waits keeps it converting for as long as the test needs.
@@ -55103,7 +55169,15 @@ fn finish_launch_or_say_why(handle: tauri::AppHandle, d: BuildDeps, rest: Launch
     }
 }
 
+/// How long the launch waits for the main window to reach the page it waits on, and how often it
+/// asks. Only a webview that is still starting uses any of it.
+const WAITING_PAGE_LIMIT: std::time::Duration = std::time::Duration::from_secs(30);
+const WAITING_PAGE_ASK_EVERY: std::time::Duration = std::time::Duration::from_millis(50);
+
 /// Send the main window from the page it waits on to the app, and hand it back.
+///
+/// ⛔ NEVER ON THE UI THREAD: it may wait up to [`WAITING_PAGE_LIMIT`] for the webview, which
+/// needs that thread to load the page.
 fn send_main_window_to_the_app<R: tauri::Runtime>(
     handle: &tauri::AppHandle<R>,
 ) -> Result<tauri::WebviewWindow<R>, String> {
@@ -55111,10 +55185,33 @@ fn send_main_window_to_the_app<R: tauri::Runtime>(
     let main = handle
         .get_webview_window("main")
         .ok_or("there is no main window")?;
-    let waiting = main.url().map_err(|e| e.to_string())?;
+    let waiting = waiting_address(
+        || main.url().map_err(|e| e.to_string()),
+        WAITING_PAGE_LIMIT,
+        WAITING_PAGE_ASK_EVERY,
+    )?;
     let app = app_address(&waiting).ok_or_else(|| format!("no app address beside {waiting}"))?;
     main.navigate(app).map_err(|e| e.to_string())?;
     Ok(main)
+}
+
+/// The address `read` gives once the window has left `about:blank`, where WebView2 leaves it until
+/// the first page starts to load: on a busy PC that can be after the launch gets here. Asks again
+/// `every` so often, up to `limit`, and then answers with whatever the window is on. An address
+/// that cannot be read is an error at once.
+fn waiting_address(
+    mut read: impl FnMut() -> Result<tauri::Url, String>,
+    limit: std::time::Duration,
+    every: std::time::Duration,
+) -> Result<tauri::Url, String> {
+    let started = std::time::Instant::now();
+    loop {
+        let address = read()?;
+        if address.as_str() != "about:blank" || started.elapsed() >= limit {
+            return Ok(address);
+        }
+        std::thread::sleep(every);
+    }
 }
 
 /// The app's address, from the address of the page the main window waits on: the root beside it.

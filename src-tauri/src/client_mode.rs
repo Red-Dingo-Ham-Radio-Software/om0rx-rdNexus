@@ -2490,7 +2490,13 @@ fn request_id() -> String {
 
 /// The main window, sent from the page it waits on to the app, then shown, and the splash closed.
 async fn show_the_app<R: Runtime>(app: &tauri::AppHandle<R>) {
-    if crate::send_main_window_to_the_app(app).is_err() {
+    // On a blocking thread: it may wait for the webview.
+    let sending = app.clone();
+    let sent = tauri::async_runtime::spawn_blocking(move || {
+        crate::send_main_window_to_the_app(&sending).map(|_| ())
+    })
+    .await;
+    if !matches!(sent, Ok(Ok(()))) {
         tempo_core::applog::error("startup", "client mode: the main window could not be shown");
         return;
     }
