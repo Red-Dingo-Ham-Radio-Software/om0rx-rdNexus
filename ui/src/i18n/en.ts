@@ -9855,6 +9855,10 @@ export const EN = {
     'Sound when a contact is logged',
   'settings.digital.qsoSound.hint':
     'Plays once for each contact you log, in any mode, contests included; not for imports, syncs or a duplicate that is refused. A tone, or a WAV file you choose. The output is the one the JS8 sounds use.',
+  'settings.digital.qsoSound.output.now': 'Plays on now: {{device}}',
+  'settings.digital.qsoSound.output.refused': 'Nothing would play now: {{device}} is your radio’s TX audio, or cannot be told apart from it.',
+  'settings.digital.qsoSound.output.none': 'Nothing would play now: this computer has no such sound output.',
+  'settings.digital.qsoSound.output.hint': 'Choose your speakers or headphones, not the radio’s sound card. Nexus knows a radio’s sound card only when it is set as a TX audio device.',
   'qsoSound.tx':
     'The logged-contact sound did not play: its output is, or cannot be told apart from, a device your radio transmits from, and a sound there could key the radio on VOX. Choose a specific output that is not the radio’s in Settings ▸ Digital ▸ Digital (FT8/FT4) ▸ Logging Behavior.',
   'qsoSound.failed':

@@ -8,7 +8,10 @@ import { QsoLoggedSoundSettings } from './QsoLoggedSoundSettings'
 import type { Settings } from '../types'
 import * as api from '../api'
 
-vi.mock('../api', () => ({ playJs8SoundHere: vi.fn(async () => ({ fileRefused: null })) }))
+vi.mock('../api', () => ({
+  playJs8SoundHere: vi.fn(async () => ({ fileRefused: null })),
+  notifySoundOutput: vi.fn(async () => ({ device: 'Speakers', refused: null })),
+}))
 vi.mock('../toast', () => ({ pushToast: vi.fn() }))
 afterEach(() => {
   cleanup()
@@ -91,10 +94,40 @@ describe('the logged-contact sound in Settings', () => {
     expect(setSoundDevice).toHaveBeenCalledWith('Speakers')
   })
 
+  it('names the output really used, the default’s own name included, and says not to choose the radio’s', async () => {
+    mount({ qsoLoggedSound: true, audioOut: 'USB Audio CODEC' })
+    expect(await screen.findByText('Plays on now: Speakers')).toBeTruthy()
+    expect(api.notifySoundOutput).toHaveBeenCalledWith({ device: '', txDevices: ['USB Audio CODEC'] })
+    expect(screen.getByText(/not the radio’s sound card/)).toBeTruthy()
+  })
+
+  it('says nothing would play where the output is the radio’s, or is not there', async () => {
+    vi.mocked(api.notifySoundOutput).mockResolvedValueOnce({ device: 'USB Audio CODEC', refused: 'txDefault' })
+    mount({ qsoLoggedSound: true })
+    expect(await screen.findByText(/^Nothing would play now: USB Audio CODEC is your radio/)).toBeTruthy()
+    cleanup()
+    vi.mocked(api.notifySoundOutput).mockResolvedValueOnce({ device: null, refused: 'noDevice' })
+    mount({ qsoLoggedSound: true })
+    expect(await screen.findByText(/this computer has no such sound output/)).toBeTruthy()
+  })
+
+  it('asks again when the window comes back to the front, and names nothing while the sound is off', async () => {
+    mount({ qsoLoggedSound: true })
+    await screen.findByText('Plays on now: Speakers')
+    vi.mocked(api.notifySoundOutput).mockResolvedValueOnce({ device: 'USB Audio CODEC', refused: null })
+    fireEvent.focus(window)
+    expect(await screen.findByText('Plays on now: USB Audio CODEC')).toBeTruthy()
+    cleanup()
+    vi.mocked(api.notifySoundOutput).mockClear()
+    mount({})
+    expect(api.notifySoundOutput).not.toHaveBeenCalled()
+  })
+
   it('from a computer driving the station, chooses no file, leaves the output alone and tests the tone there', () => {
     mount({ qsoLoggedSound: true, js8SoundDevice: 'Speakers' }, null, true)
     expect(screen.queryByRole('button', { name: `Choose a WAV file for ${NAME}` })).toBeNull()
     expect((screen.getByRole('combobox') as HTMLSelectElement).disabled).toBe(true)
+    expect(api.notifySoundOutput).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: `Test the sound for ${NAME}` }))
     expect(api.playJs8SoundHere).toHaveBeenCalledWith('qsoLogged', null)
   })

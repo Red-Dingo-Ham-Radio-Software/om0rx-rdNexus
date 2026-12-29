@@ -1,11 +1,48 @@
 // Settings ▸ Digital ▸ Digital (FT8/FT4) ▸ Logging Behavior: a sound when a contact is logged (`qsoLoggedSound`), off by
 // default. The switch, Test, and the WAV file it plays or its built-in tone; and, while it is on, the
 // output, which it shares with the JS8 sounds. What plays it is QsoLoggedSound.
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { notifySoundOutput, type Js8SoundRoute } from '../api'
 import { js8SoundFileName, playJs8Sound, QSO_LOGGED_SOUND } from '../features/js8Sounds'
 import { t } from '../i18n'
 import type { Settings } from '../types'
 import { formSoundRoute, SoundOutputPicker } from './SoundOutputPicker'
+
+/** The output the sound really plays on now, named: "system default" does not say that it is the radio's
+ *  sound card. Asked again when the choice changes and when the window comes back to the front, which
+ *  is when the computer's default can have moved. */
+function OutputNow({ route, outputLabel }: { route: Js8SoundRoute; outputLabel: (device: string) => string }) {
+  const [now, setNow] = useState<{ device: string | null; refused: string | null } | null>(null)
+  const key = JSON.stringify(route)
+  useEffect(() => {
+    let live = true
+    const ask = () =>
+      void notifySoundOutput(JSON.parse(key) as Js8SoundRoute)
+        .then((o) => live && setNow(o))
+        .catch(() => live && setNow(null))
+    ask()
+    window.addEventListener('focus', ask)
+    return () => {
+      live = false
+      window.removeEventListener('focus', ask)
+    }
+  }, [key])
+  const device = now?.device ? outputLabel(now.device) : null
+  return (
+    <div className="settings-field qso-sound-output">
+      {now && (
+        <span className="settings-hint" role="status">
+          {device === null
+            ? t('settings.digital.qsoSound.output.none')
+            : now.refused
+              ? t('settings.digital.qsoSound.output.refused', { device })
+              : t('settings.digital.qsoSound.output.now', { device })}
+        </span>
+      )}
+      <span className="settings-hint">{t('settings.digital.qsoSound.output.hint')}</span>
+    </div>
+  )
+}
 
 type StationKey = 'js8SoundFiles' | 'js8SoundDevice'
 
@@ -102,6 +139,7 @@ export function QsoLoggedSoundSettings({
           note={setAtStation('js8SoundDevice')}
         />
       )}
+      {on && route && <OutputNow route={route} outputLabel={outputLabel} />}
     </>
   )
 }

@@ -819,7 +819,7 @@ fn begin_play() -> Option<PlayTurn> {
 }
 
 #[cfg(feature = "device")]
-pub use device_play::play;
+pub use device_play::{output_now, play};
 
 #[cfg(feature = "device")]
 mod device_play {
@@ -884,13 +884,27 @@ mod device_play {
         drop(stream);
     }
 
-    fn open_and_start(
+    /// The device a sound would play on now, by its own name, and why it would be refused, if it
+    /// would: what a play resolves and checks ([`output`]), with nothing opened. No name when this
+    /// computer has no such output.
+    pub fn output_now(
         device: &str,
         tx_devices: &[String],
-        rate: u32,
-        samples: &[f32],
-    ) -> Result<(cpal::Stream, f32), PlayRefusal> {
+    ) -> (Option<String>, Option<PlayRefusal>) {
         let _host_guard = AUDIO_HOST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        match output(device, tx_devices) {
+            Ok((_, opened, refused)) => (Some(opened), refused),
+            Err(why) => (None, Some(why)),
+        }
+    }
+
+    /// The output `device` is now ("" = the system default), its own name, and the guard's verdict
+    /// on it against the settings' TX devices and the TX outputs the radio holds open now. Every
+    /// play and the name Settings shows come from here. The caller holds [`AUDIO_HOST_LOCK`].
+    fn output(
+        device: &str,
+        tx_devices: &[String],
+    ) -> Result<(cpal::Device, String, Option<PlayRefusal>), PlayRefusal> {
         let host = cpal::default_host();
         let default_output = host
             .default_output_device()
@@ -904,13 +918,27 @@ mod device_play {
         )
         .map_err(|_| PlayRefusal::NoDevice)?;
         let opened = cpal_device_name(&dev).ok_or(PlayRefusal::NoDevice)?;
-        // The settings' TX devices and the TX outputs the radio holds open, as they are now.
-        refuse_tx(
+        let refused = refuse_tx(
             &opened,
             device,
             &guarded_tx_devices(tx_devices),
             default_output.as_deref(),
-        )?;
+        )
+        .err();
+        Ok((dev, opened, refused))
+    }
+
+    fn open_and_start(
+        device: &str,
+        tx_devices: &[String],
+        rate: u32,
+        samples: &[f32],
+    ) -> Result<(cpal::Stream, f32), PlayRefusal> {
+        let _host_guard = AUDIO_HOST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let (dev, _, refused) = output(device, tx_devices)?;
+        if let Some(why) = refused {
+            return Err(why);
+        }
         let supported = dev
             .default_output_config()
             .map_err(|e| PlayRefusal::Failed(e.to_string()))?;
@@ -1964,16 +1992,33 @@ mod tests {
     #[test]
     fn every_play_is_checked_before_its_stream_is_built() {
         let src = include_str!("notify_sound.rs");
-        let body: String = src[src.find("fn open_and_start(").expect("the play path")..]
-            .chars()
-            .filter(|c| !c.is_whitespace())
-            .collect();
-        let checked = body
-            .find("refuse_tx(&opened,device,&guarded_tx_devices(tx_devices),")
+        let packed = |from: &str| -> String {
+            src[src.find(from).expect(from)..]
+                .chars()
+                .filter(|c| !c.is_whitespace())
+                .collect()
+        };
+        // The one place an output is resolved asks the guard and hands its verdict on.
+        let resolve = packed("    fn output(\n");
+        let resolve = &resolve[..resolve.find("fnopen_and_start(").expect("the play path")];
+        let checked = resolve
+            .find("letrefused=refuse_tx(&opened,device,&guarded_tx_devices(tx_devices),")
             .expect("the check, against the settings and the outputs the radio holds");
+        let handed_on = resolve
+            .find("Ok((dev,opened,refused))")
+            .expect("the verdict goes with the device");
+        assert!(checked < handed_on);
+        // A play takes its device from there, and a refusal ends it before a stream is built.
+        let body = packed("    fn open_and_start(\n");
+        let resolved = body
+            .find("let(dev,_,refused)=output(device,tx_devices)?;")
+            .expect("the device, with its verdict");
+        let obeyed = body
+            .find("ifletSome(why)=refused{returnErr(why);}")
+            .expect("a refusal ends the play");
         let built = body.find("dispatch_format!(").expect("the stream");
         let played = body.find(".play()").expect("the start");
-        assert!(checked < built && built < played);
+        assert!(resolved < obeyed && obeyed < built && built < played);
         let fallback = format!(".or_else(|| host.{}())", "default_output_device");
         assert!(
             !src.contains(&fallback),

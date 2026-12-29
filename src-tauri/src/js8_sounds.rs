@@ -266,6 +266,64 @@ pub async fn play_js8_sound(
     .map_err(|_| SoundRefusal::Failed)?
 }
 
+/// The output a sound would play on now, by its own name, and why nothing would play there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SoundOutputNow {
+    /// `None` when this computer has no such output.
+    pub device: Option<String>,
+    pub refused: Option<SoundRefusal>,
+}
+
+/// The output the form's choice (`device`, "" = the system default) really is now, for Settings to
+/// name beside it: resolved and checked as a play is, with nothing opened or played.
+#[tauri::command]
+pub async fn notify_sound_output(
+    state: State<'_, SharedEngine>,
+    device: String,
+    tx_devices: Vec<String>,
+) -> Result<SoundOutputNow, String> {
+    let settings = crate::with_engine(&state, |eng| eng.settings().clone()).await?;
+    tauri::async_runtime::spawn_blocking(move || output_now(&settings, device, tx_devices))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(feature = "radio")]
+fn output_now(settings: &Settings, device: String, form_tx: Vec<String>) -> SoundOutputNow {
+    let (device, tx_devices) = sound_route(settings, Some(device), Some(form_tx));
+    let (device, refused) = tempo_audio::notify_sound::output_now(&device, &tx_devices);
+    SoundOutputNow {
+        device,
+        refused: refused.map(refusal),
+    }
+}
+
+/// A build without the radio has no sound devices.
+#[cfg(not(feature = "radio"))]
+fn output_now(_settings: &Settings, _device: String, _form_tx: Vec<String>) -> SoundOutputNow {
+    SoundOutputNow {
+        device: None,
+        refused: Some(SoundRefusal::NoDevice),
+    }
+}
+
+/// The player's refusal, as the window reads it.
+#[cfg(feature = "radio")]
+fn refusal(e: tempo_audio::notify_sound::PlayRefusal) -> SoundRefusal {
+    use tempo_audio::notify_sound::PlayRefusal;
+    match e {
+        PlayRefusal::TxDevice => SoundRefusal::TxDevice,
+        PlayRefusal::TxDefault => SoundRefusal::TxDefault,
+        PlayRefusal::TxUnsure => SoundRefusal::TxUnsure,
+        PlayRefusal::NoDevice => SoundRefusal::NoDevice,
+        PlayRefusal::Failed(why) => {
+            eprintln!("nexus: a notification sound did not play: {why}");
+            SoundRefusal::Failed
+        }
+    }
+}
+
 /// Where a sound goes and what it must never reach, from the settings as they are at this play: the
 /// operator's output (`js8SoundDevice`, or the form's from Settings' Test), and every TX audio
 /// device the station has configured, with the form's added from Test: never fewer than saved.
@@ -291,18 +349,8 @@ fn play_on(
     form_tx: Option<Vec<String>>,
     clip: SoundClip,
 ) -> Result<(), SoundRefusal> {
-    use tempo_audio::notify_sound::{play, PlayRefusal};
     let (device, tx_devices) = sound_route(settings, form_device, form_tx);
-    play(&device, tx_devices, clip.rate, clip.samples).map_err(|e| match e {
-        PlayRefusal::TxDevice => SoundRefusal::TxDevice,
-        PlayRefusal::TxDefault => SoundRefusal::TxDefault,
-        PlayRefusal::TxUnsure => SoundRefusal::TxUnsure,
-        PlayRefusal::NoDevice => SoundRefusal::NoDevice,
-        PlayRefusal::Failed(why) => {
-            eprintln!("nexus: a notification sound did not play: {why}");
-            SoundRefusal::Failed
-        }
-    })
+    tempo_audio::notify_sound::play(&device, tx_devices, clip.rate, clip.samples).map_err(refusal)
 }
 
 /// A build without the radio has no sound devices.
@@ -630,7 +678,11 @@ mod tests {
             .and_then(|(_, rest)| rest.split_once("])"))
             .map(|(list, _)| list)
             .expect("lib.rs has a generate_handler! list");
-        for command in ["pick_js8_sound_file", "play_js8_sound"] {
+        for command in [
+            "pick_js8_sound_file",
+            "play_js8_sound",
+            "notify_sound_output",
+        ] {
             let named = format!("js8_sounds::{command},");
             assert_eq!(handlers.matches(&named).count(), 1, "{named}");
         }

@@ -5122,6 +5122,13 @@ export async function playJs8SoundHere(event: string, file: string | null, route
   return invoke<{ fileRefused: string | null }>('play_js8_sound', { event, file, device: route?.device ?? null, txDevices: route?.txDevices ?? null })
 }
 
+/** The output a notification sound would play on now, by its own name (null when this computer has no
+ *  such output), and why nothing would play there, in `playJs8SoundHere`'s words. It is resolved as a
+ *  play resolves it, and nothing is opened. */
+export async function notifySoundOutput(route: Js8SoundRoute): Promise<{ device: string | null; refused: string | null }> {
+  return invoke<{ device: string | null; refused: string | null }>('notify_sound_output', { device: route.device, txDevices: route.txDevices })
+}
+
 /** Where Settings' Test plays a JS8 sound before Save: the form's output ('' = the system default),
  *  refused against the form's TX audio devices as well as the saved ones. */
 export interface Js8SoundRoute {
