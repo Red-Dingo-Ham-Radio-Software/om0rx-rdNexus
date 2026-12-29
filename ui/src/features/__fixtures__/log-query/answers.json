@@ -2161,6 +2161,74 @@
  },
  {
   "q": {
+   "kind": "gridCoverage",
+   "band": "20m"
+  },
+  "a": [
+   {
+    "grid": "FN31",
+    "confirmed": true
+   },
+   {
+    "grid": "EN52",
+    "confirmed": false
+   },
+   {
+    "grid": "JO31",
+    "confirmed": true
+   },
+   {
+    "grid": "KM59",
+    "confirmed": false
+   },
+   {
+    "grid": "JO62",
+    "confirmed": false
+   },
+   {
+    "grid": "IO91",
+    "confirmed": true
+   },
+   {
+    "grid": "GG66",
+    "confirmed": false
+   },
+   {
+    "grid": "BP51",
+    "confirmed": false
+   },
+   {
+    "grid": "JN45",
+    "confirmed": false
+   }
+  ]
+ },
+ {
+  "q": {
+   "kind": "gridCoverage",
+   "band": "30m"
+  },
+  "a": [
+   {
+    "grid": "FN03",
+    "confirmed": false
+   }
+  ]
+ },
+ {
+  "q": {
+   "kind": "gridCoverage",
+   "band": "2M"
+  },
+  "a": [
+   {
+    "grid": "FN42",
+    "confirmed": false
+   }
+  ]
+ },
+ {
+  "q": {
    "kind": "bandsInLog"
   },
   "a": [

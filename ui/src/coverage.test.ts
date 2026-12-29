@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { geoArea } from 'd3-geo'
-import { gridSquaresShape, workedGridSet } from './coverage'
+import { gridCoverage, gridSquaresShape, workedGridSet } from './coverage'
 import { answerFrom } from './features/logAnswers'
 import type { LoggedQso } from './types'
 
@@ -55,6 +55,28 @@ describe('the worked-grids answer the coverage layers read', () => {
     expect(answer).toEqual([...workedGridSet(log)])
     expect(new Set(answer)).toEqual(workedGridSet(log))
     expect(answer, 'the fixture must reach the fold, the trim and the skip').toEqual(['FN31', 'EN52', 'JO31'])
+  })
+})
+
+describe('gridCoverage: one band, worked and confirmed', () => {
+  const on = (band: string, grid: string, over: Partial<LoggedQso> = {}): LoggedQso => ({ ...q(grid), band, ...over })
+
+  it('takes the band alone, whatever its case in the log', () => {
+    expect(gridCoverage([on('20m', 'EN52'), on('20M', 'fn31pr'), on('40m', 'JO31')], '20m')).toEqual([
+      { grid: 'EN52', confirmed: false },
+      { grid: 'FN31', confirmed: false },
+    ])
+  })
+
+  it('confirms a square by one award-grade confirmation there, whichever contact has it', () => {
+    const sure = { confirmed: true, awardConfirmed: true }
+    expect(gridCoverage([on('20m', 'EN52'), on('20m', 'EN52ab', sure), on('20m', 'EN52')], '20m')).toEqual([{ grid: 'EN52', confirmed: true }])
+    // Confirmed on another band says nothing about this one.
+    expect(gridCoverage([on('20m', 'EN52'), on('40m', 'EN52', sure)], '20m')).toEqual([{ grid: 'EN52', confirmed: false }])
+  })
+
+  it('does not count an eQSL as a confirmation, as the awards do not', () => {
+    expect(gridCoverage([on('20m', 'EN52', { confirmed: true, awardConfirmed: false })], '20m')).toEqual([{ grid: 'EN52', confirmed: false }])
   })
 })
 

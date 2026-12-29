@@ -72,6 +72,10 @@ export const QUESTIONS: LogQuestion[] = [
   { kind: 'gridPoints', band: 'all' },
   { kind: 'gridPoints', band: '20m' },
   { kind: 'gridPoints', band: '2m' },
+  // One band's squares, worked and confirmed: `20M` in the log is 20 m, and an eQSL confirms none.
+  { kind: 'gridCoverage', band: '20m' },
+  { kind: 'gridCoverage', band: '30m' },
+  { kind: 'gridCoverage', band: '2M' },
   { kind: 'bandsInLog' },
   { kind: 'statistics' },
   { kind: 'lotwBacklog' },

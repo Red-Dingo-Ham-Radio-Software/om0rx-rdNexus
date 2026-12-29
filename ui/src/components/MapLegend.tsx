@@ -8,7 +8,8 @@ import { useMemo } from 'react'
 import { sampleLut } from '../colormaps'
 import { t } from '../i18n'
 
-export function MapLegend() {
+/** `coverageBand`: the band whose worked and confirmed squares the map is filling, if it is. */
+export function MapLegend({ coverageBand = null }: { coverageBand?: string | null }) {
   const stops = useMemo(() => {
     return Array.from({ length: 6 }, (_, i) => {
       const [r, g, b] = sampleLut('inferno', i / 5)
@@ -17,6 +18,16 @@ export function MapLegend() {
   }, [])
   return (
     <div className="map-legend" aria-hidden="true">
+      {coverageBand && (
+        <span className="map-legend-coverage" title={t('map.legend.coverage.title')}>
+          <b>{coverageBand}</b>
+          <span className="map-legend-square" />
+          <span>{t('map.legend.coverage.worked')}</span>
+          <span className="map-legend-square confirmed" />
+          <span>{t('map.legend.coverage.confirmed')}</span>
+          <span className="map-legend-sep" />
+        </span>
+      )}
       <span className="map-legend-dot" style={{ background: '#ff5d8f' }} />
       <span>{t('map.legend.newDxcc')}</span>
       <span className="map-legend-dot" style={{ background: '#f5a524' }} />

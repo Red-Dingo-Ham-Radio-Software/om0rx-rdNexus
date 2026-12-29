@@ -56,7 +56,13 @@ export interface IntentMapSetup {
   /** The 2-D layer table as stored — MapView clamps it against the current table on load. */
   layers?: unknown
   colorBy?: 'need' | 'snr'
+  /** What the "My coverage" layer fills. Absent = `grids`, every band together. */
+  coverage?: CoverageDim
 }
+
+/** The coverage layer's choices: the squares worked on any band, the squares worked and confirmed on
+ *  the band the radio is on, or the CQ zones worked. */
+export type CoverageDim = 'grids' | 'band' | 'zones'
 
 type Store = Partial<Record<MapIntent, IntentMapSetup>>
 
@@ -75,6 +81,7 @@ function cleanSetup(raw: unknown): IntentMapSetup | undefined {
   else if (r.kind !== undefined) out.map = isProjection(r.kind) ? r.kind : 'globe'
   if (typeof r.layers === 'object' && r.layers !== null && !Array.isArray(r.layers)) out.layers = r.layers
   if (r.colorBy === 'need' || r.colorBy === 'snr') out.colorBy = r.colorBy
+  if (r.coverage === 'grids' || r.coverage === 'band' || r.coverage === 'zones') out.coverage = r.coverage
   return out
 }
 

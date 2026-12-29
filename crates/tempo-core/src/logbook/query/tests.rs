@@ -444,6 +444,10 @@ fn reference_answer(
             log,
             GridCounts::new(q["band"].as_str().unwrap())
         )),
+        "gridCoverage" => json!(reference::fold(
+            log,
+            GridCovers::new(q["band"].as_str().unwrap())
+        )),
         "bandsInLog" => json!(reference::fold(log, BandsInLog::default())),
         "lotwBacklog" => json!(reference::fold(log, LotwBacklog::default())),
         // The COUNTS, which the window orders (`finishLogStats`) into the golden answer.
@@ -470,7 +474,7 @@ fn the_reference_gives_every_golden_answer() {
         assert_eq!(reference_answer(&log, &entities, &q), want, "{q}");
         answered += 1;
     }
-    assert_eq!(answered, 78, "every question in the golden file");
+    assert_eq!(answered, 81, "every question in the golden file");
 }
 
 /// ★ The statistics are COUNTED as the UI counts them, on a log built to tie and to break a port —

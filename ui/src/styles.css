@@ -5183,6 +5183,22 @@ body.resizing-row {
   background: var(--text-faint);
   opacity: 0.5;
 }
+/* This band's grid squares, as MapView fills them (COVER_WORKED, COVER_CONFIRMED and its edge). */
+.map-legend-coverage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-legend-square {
+  width: 12px;
+  height: 9px;
+  display: inline-block;
+  background: rgb(20, 84, 230);
+}
+.map-legend-square.confirmed {
+  background: rgb(56, 232, 120);
+  border: 1px solid rgb(6, 78, 38);
+}
 /* TX/RX path swatches. The colors and the dash rhythm both MIRROR what MapView strokes on
    the canvas (GETTING_OUT + [5,4]; PATH_RX + [1,3]) — a legend that draws a different line
    from the map is worse than none. Theme-agnostic like the rest of the map palette. */

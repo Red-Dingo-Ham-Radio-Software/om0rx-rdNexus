@@ -12,7 +12,7 @@ use std::sync::atomic::Ordering;
 use tempo_app::engine::engine_try_lock;
 use tempo_app::logstore::NOT_ANSWERED;
 use tempo_core::logbook::query::{
-    reference, BandsInLog, GridCounts, LogStatCounter, LotwBacklog, WorkedGrids,
+    reference, BandsInLog, GridCounts, GridCovers, LogStatCounter, LotwBacklog, WorkedGrids,
 };
 use tempo_core::logbook::{
     adif_header, adif_record_own_log, LogOp, QsoEdit, UploadOutcome, UploadService, UploadStatus,
@@ -301,6 +301,10 @@ fn reference_answer(
             log,
             GridCounts::new(q["band"].as_str().expect("band"))
         )),
+        "gridCoverage" => json!(reference::fold(
+            log,
+            GridCovers::new(q["band"].as_str().expect("band"))
+        )),
         "bandsInLog" => json!(reference::fold(log, BandsInLog::default())),
         "statistics" => json!(reference::fold(log, LogStatCounter::new(&by_call))),
         "lotwBacklog" => json!(reference::fold(log, LotwBacklog::default())),
@@ -429,7 +433,7 @@ fn every_golden_answer_on_both_homes_of_the_log() {
             assert_eq!(&normalise(q, got), want, "{home}: {q}");
             answered += 1;
         }
-        assert_eq!(answered, 78, "{home}: every question in the golden file");
+        assert_eq!(answered, 81, "{home}: every question in the golden file");
     }
 }
 
@@ -1240,6 +1244,7 @@ fn a_fold_is_kept_until_what_it_reads_moves() {
         json!({"kind": "workedGrids"}),
         json!({"kind": "bandsInLog"}),
         json!({"kind": "gridPoints", "band": "20m"}),
+        json!({"kind": "gridCoverage", "band": "20m"}),
         json!({"kind": "statistics"}),
         json!({"kind": "lotwBacklog"}),
     ];
@@ -1249,6 +1254,7 @@ fn a_fold_is_kept_until_what_it_reads_moves() {
             json!(reference::fold(log, WorkedGrids::default())),
             json!(reference::fold(log, BandsInLog::default())),
             json!(reference::fold(log, GridCounts::new("20m"))),
+            json!(reference::fold(log, GridCovers::new("20m"))),
             json!(reference::fold(
                 log,
                 LogStatCounter::new(&|r: &QsoRecord| of(&r.call))
@@ -1263,9 +1269,9 @@ fn a_fold_is_kept_until_what_it_reads_moves() {
             .collect()
     };
     assert_eq!(asked(), expected(&log_of(&engine)));
-    assert_eq!(folded(), 5);
+    assert_eq!(folded(), 6);
     assert_eq!(asked(), expected(&log_of(&engine)));
-    assert_eq!(folded(), 5, "asked again: all kept");
+    assert_eq!(folded(), 6, "asked again: all kept");
 
     // A LoTW upload stamp on an unsent contact: only the backlog reads it.
     let unsent = log_of(&engine)
@@ -1281,9 +1287,9 @@ fn a_fold_is_kept_until_what_it_reads_moves() {
     engine.caught_up();
     let after_stamp = asked();
     assert_eq!(after_stamp, expected(&log_of(&engine)));
-    assert_eq!(folded(), 6, "the backlog alone folded again");
+    assert_eq!(folded(), 7, "the backlog alone folded again");
     assert_ne!(
-        after_stamp[4],
+        after_stamp[5],
         json!(reference::fold(&records, LotwBacklog::default()))
     );
 
@@ -1298,7 +1304,7 @@ fn a_fold_is_kept_until_what_it_reads_moves() {
     }
     engine.caught_up();
     assert_eq!(asked(), expected(&log_of(&engine)));
-    assert_eq!(folded(), 11, "every fold folded again");
+    assert_eq!(folded(), 13, "every fold folded again");
 }
 
 /// A new order asked for by several windows at once is built once: the others wait for that
@@ -2102,6 +2108,14 @@ fn assert_parity(seed: u64, step: &str, engine: &SharedEngine, queries: &LogQuer
         );
         let expected = json!(reference::fold(&held, GridCounts::new(band)));
         assert_eq!(got, expected, "{}", at(&format!("gridPoints {band:?}")));
+        let got = ask(
+            queries,
+            engine,
+            json!({"kind": "gridCoverage", "band": band}),
+            &resolve,
+        );
+        let expected = json!(reference::fold(&held, GridCovers::new(band)));
+        assert_eq!(got, expected, "{}", at(&format!("gridCoverage {band:?}")));
     }
     let indices = json!([0, held.len() / 2, held.len(), -1]);
     let rows = ask(
@@ -3240,6 +3254,15 @@ fn log_query_bench() {
         "grid_points_20m",
         json!({"kind": "gridPoints", "band": "20m"}),
     );
+    let (_, cover_cold) = run(
+        "grid_coverage_20m_cold",
+        json!({"kind": "gridCoverage", "band": "20m"}),
+    );
+    let (_, cover_warm) = run(
+        "grid_coverage_20m_warm",
+        json!({"kind": "gridCoverage", "band": "20m"}),
+    );
+    println!("LOG_QUERY_BENCH grid_coverage_20m cold={cover_cold:.1}ms warm={cover_warm:.2}ms");
     let (_, bands_cold) = run("bands_in_log", json!({"kind": "bandsInLog"}));
     let (_, stats_cold) = run("statistics_cold", json!({"kind": "statistics"}));
     let (_, stats_warm) = run("statistics_warm", json!({"kind": "statistics"}));

@@ -1263,6 +1263,8 @@ function DetachedPanelBody({ panel }: { panel: string }) {
           // open on its own intent preset (Parks on), never inherit the Connect map's layer
           // picks off the shared primary key. See MapView's `dedicatedIntent`.
           dedicatedIntent
+          band={snap.radio.band}
+          logTick={snap.logTick}
         />
       </DetachedShell>
     )

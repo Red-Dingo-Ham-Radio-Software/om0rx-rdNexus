@@ -14,7 +14,7 @@
 // once the engine answers them. A view builds its own Set from an answer, memoized on the answer.
 
 import type { LoggedQso } from '../types'
-import { workedGridSet } from '../coverage'
+import { gridCoverage, workedGridSet, type GridCover } from '../coverage'
 import {
   callHistory,
   callsSummary,
@@ -43,6 +43,8 @@ export type LogQuestion =
   | { kind: 'workedGrids' }
   /** The Logbook globe's dots for one band ('all' pools them). */
   | { kind: 'gridPoints'; band: string }
+  /** The squares worked on `band` and which are confirmed: the 2-D map's coverage of one band. */
+  | { kind: 'gridCoverage'; band: string }
   /** The bands in the log, first-seen order (the Logbook globe's band picker sorts them). */
   | { kind: 'bandsInLog' }
   /** The Statistics view's roll-up. */
@@ -112,6 +114,7 @@ export interface LogAnswers {
   /** 4-char squares, upper-cased, first-seen order. */
   workedGrids: string[]
   gridPoints: QsoGridCount[]
+  gridCoverage: GridCover[]
   bandsInLog: string[]
   statistics: LogStats
   lotwBacklog: { unsent: number; timeless: number }
@@ -142,7 +145,8 @@ export function questionKey(q: LogQuestion): string {
     case 'workedCalls':
       return `${q.kind}|${q.calls.join(' ')}`
     case 'gridPoints':
-      return `gridPoints|${q.band}`
+    case 'gridCoverage':
+      return `${q.kind}|${q.band}`
     case 'rowsAt':
       return `rowsAt|${q.indices.join(',')}`
     case 'row':
@@ -199,6 +203,8 @@ function compute(
       return [...workedGridSet(log)]
     case 'gridPoints':
       return qsoGridCounts(log, q.band)
+    case 'gridCoverage':
+      return gridCoverage(log, q.band)
     case 'bandsInLog': {
       const seen = new Set<string>()
       for (const r of log) if (r.band) seen.add(r.band)

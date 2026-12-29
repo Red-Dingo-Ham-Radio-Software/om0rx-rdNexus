@@ -1379,6 +1379,60 @@ impl LogFold for GridCounts {
     }
 }
 
+/// One square worked on a band (`QsoGridCover`): whether a contact there is confirmed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GridCover {
+    pub grid: String,
+    pub confirmed: bool,
+}
+
+/// `gridCoverage(log, band)` (`gridCoverage`): the squares worked on `band`, whatever its case in
+/// the log, first-seen order, each confirmed once one of its contacts on the band is confirmed as
+/// the awards count it ([`QsoRecord::award_confirmed`]: LoTW or a paper card, never eQSL alone).
+#[derive(Debug)]
+pub struct GridCovers {
+    band: String,
+    at: HashMap<String, usize>,
+    squares: Vec<GridCover>,
+}
+
+impl GridCovers {
+    pub fn new(band: &str) -> Self {
+        Self {
+            band: js_upper(js_trim(band)),
+            at: HashMap::new(),
+            squares: Vec::new(),
+        }
+    }
+}
+
+impl LogFold for GridCovers {
+    type Answer = Vec<GridCover>;
+
+    fn add(&mut self, r: &QsoRecord) {
+        if js_upper(js_trim(&r.band)) != self.band {
+            return;
+        }
+        let Some(grid) = grid_square(r.grid.as_deref()) else {
+            return;
+        };
+        match self.at.get(&grid) {
+            Some(&i) => self.squares[i].confirmed |= r.award_confirmed,
+            None => {
+                self.at.insert(grid.clone(), self.squares.len());
+                self.squares.push(GridCover {
+                    grid,
+                    confirmed: r.award_confirmed,
+                });
+            }
+        }
+    }
+
+    fn finish(self) -> Vec<GridCover> {
+        self.squares
+    }
+}
+
 /// The bands in the log, exactly as logged, first-seen order (`bandsInLog`): every one that is
 /// not the empty string.
 #[derive(Debug, Default)]

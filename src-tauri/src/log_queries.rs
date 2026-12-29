@@ -20,7 +20,7 @@
 //! | one call's history, a roster's summary | the `qso_callhist` index for the call, then the UI's own test on each row (SPEC-2 v3 P2: SQL narrows, Rust decides) |
 //! | the band map's worked calls | the hot index's worked-before calls (C13) — under the Engine lock, no read at all |
 //! | an entity's slots | an index of every entity's slots, kept per `index_rev` and grown row by row after an append |
-//! | the squares worked, the Logbook globe's dots and bands, the statistics, the LoTW backlog | one narrow pass over the log in log order ([`LogRows`], C14's door), kept against the watermark of what each reads |
+//! | the squares worked, a band's squares worked and confirmed, the Logbook globe's dots and bands, the statistics, the LoTW backlog | one narrow pass over the log in log order ([`LogRows`], C14's door), kept against the watermark of what each reads |
 //!
 //! A call spelled with a character outside ASCII is folded one way by the store and the hot index
 //! (ASCII only) and another by the UI (all of Unicode: `ſ` → `S`). The hot index names every such
@@ -58,8 +58,9 @@ use tempo_app::dto::LoggedQso;
 use tempo_app::engine::{engine_lock, Engine};
 use tempo_app::logstore::{LogRows, StoreReads};
 use tempo_core::logbook::query::{
-    self, AwardNeed, BandsInLog, CallSummary, EntityIndex, GridCount, GridCounts, LogFilter,
-    LogFold, LogQuery, LogStatCounter, LogStatCounts, LotwBacklog, OrderBuilder, WorkedGrids,
+    self, AwardNeed, BandsInLog, CallSummary, EntityIndex, GridCount, GridCounts, GridCover,
+    GridCovers, LogFilter, LogFold, LogQuery, LogStatCounter, LogStatCounts, LotwBacklog,
+    OrderBuilder, WorkedGrids,
 };
 use tempo_core::logbook::sqlite::{self, Narrow, Order, Scope, ENTITY_COLUMNS, ORDER_COLUMNS};
 use tempo_core::logbook::{QsoEdit, QsoRecord, RecordId, AWARD_EXTRAS};
@@ -87,6 +88,19 @@ const GRIDS: Narrow = Narrow {
 /// The Logbook globe's dots (`gridPoints`).
 const GRID_POINTS: Narrow = Narrow {
     columns: &["band", "grid", "when_unix"],
+    uploads: false,
+};
+
+/// The map's squares on one band, worked and confirmed (`gridCoverage`).
+const GRID_COVERAGE: Narrow = Narrow {
+    columns: &[
+        "band",
+        "grid",
+        "qsl_card_rcvd_raw",
+        "lotw_rcvd_raw",
+        "eqsl_rcvd_raw",
+        "qrz_status_raw",
+    ],
     uploads: false,
 };
 
@@ -157,6 +171,9 @@ pub enum LogQuestion {
     // refused.
     WorkedGrids {},
     GridPoints {
+        band: String,
+    },
+    GridCoverage {
         band: String,
     },
     BandsInLog {},
@@ -364,6 +381,7 @@ struct Inner {
     odd: Mutex<Option<(u64, Arc<OddCalls>)>>,
     grids: Tally<(), Vec<String>>,
     grid_points: Tally<String, Vec<GridCount>>,
+    grid_coverage: Tally<String, Vec<GridCover>>,
     bands: Tally<(), Vec<String>>,
     backlog: Tally<(), LotwBacklog>,
     statistics: Tally<(), LogStatCounts>,
@@ -480,6 +498,15 @@ impl LogQueries {
                 Engine::log_index_rev,
                 (GRID_POINTS, &[]),
                 GridCounts::new(band),
+            )?),
+            // A confirmation moves `index_rev` too: the statistics count them against it.
+            LogQuestion::GridCoverage { band } => json(&*self.fold(
+                engine,
+                &self.0.grid_coverage,
+                band.clone(),
+                Engine::log_index_rev,
+                (GRID_COVERAGE, &[]),
+                GridCovers::new(band),
             )?),
             LogQuestion::BandsInLog {} => json(&*self.fold(
                 engine,

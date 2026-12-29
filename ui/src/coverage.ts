@@ -25,6 +25,30 @@ export function workedGridSet(log: readonly LoggedQso[]): Set<string> {
   return set
 }
 
+/** One square worked on a band, and whether a contact there is confirmed. */
+export interface GridCover {
+  grid: string
+  confirmed: boolean
+}
+
+/** The squares worked on `band` (whatever its case in the log), first-seen order. A square is
+ *  confirmed once one of its contacts on the band is confirmed as the awards count it
+ *  (`awardConfirmed`: LoTW or a paper card, never eQSL alone). */
+export function gridCoverage(log: readonly LoggedQso[], band: string): GridCover[] {
+  const on = band.trim().toUpperCase()
+  const squares = new Map<string, GridCover>()
+  for (const q of log) {
+    if ((q.band ?? '').trim().toUpperCase() !== on) continue
+    const g = (q.grid ?? '').trim().toUpperCase()
+    if (g.length < 4) continue
+    const grid = g.slice(0, 4)
+    const held = squares.get(grid)
+    if (held) held.confirmed ||= q.awardConfirmed === true
+    else squares.set(grid, { grid, confirmed: q.awardConfirmed === true })
+  }
+  return [...squares.values()]
+}
+
 /** The squares as one shape (each 2° × 1°), so one path draws them all; null when there is none to
  *  draw. A text that names no place is skipped.
  *

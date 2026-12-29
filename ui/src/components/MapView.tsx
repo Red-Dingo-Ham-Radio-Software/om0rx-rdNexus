@@ -49,7 +49,7 @@ import { MapLayersPanel, OVERLAYS_SIDE_BY_SIDE_PX } from './MapLayersPanel'
 import type { Theme } from '../useTheme'
 import { getAurora, getDeclination, getPca, getSatellites, getLogStats, getOtaMapSpots, getPotaActivator } from '../api'
 import type { MyPark } from '../api'
-import { logSource } from '../features/logSource'
+import { logSource, useLogAnswer } from '../features/logSource'
 import { gridSquaresShape } from '../coverage'
 // CQ-zone boundaries (HB9HIL hamradio-zones-geojson, MIT — see NOTICE): bundled
 // as a raw asset and fetched lazily so the 2.7 MB never loads until toggled on.
@@ -68,7 +68,7 @@ import { aprsLabelOrder, aprsTrail, placeAprsLabels } from '../features/aprsMap'
 import { SAT_ICON_RECTS, SAT_ICON_TILT_DEG } from '../features/satIcon'
 import { surfaceGet, surfaceHasOwn, surfaceSet } from '../features/windowScope'
 import { useStableByKey } from '../features/useStableByKey'
-import { loadIntentSetup, saveIntentSetup, type MapChoice } from '../features/intentMapSettings'
+import { loadIntentSetup, saveIntentSetup, type CoverageDim, type MapChoice } from '../features/intentMapSettings'
 import { ownGlobePicks, type SharedMapLayer } from '../features/globeLayers'
 import { MapPicker, FLAT_MAP_CHOICES } from './MapPicker'
 import {
@@ -294,7 +294,20 @@ interface Props {
    *  features/connectPresets `mapLayers`, through `setIntentMapLayer`): the map reads its layers
    *  again. */
   layersRev?: number
+  /** The band the active radio is on, and the snapshot's log tick: the coverage layer's "this band"
+   *  follows both. Omitted (the embedded maps) = it has no band to fill. */
+  band?: string | null
+  logTick?: number
 }
+
+/** The coverage of every band together: the "worked/confirm" blue from the map legend. */
+export const COVER_ALL = 'rgba(78, 163, 255, 0.5)'
+/** One band's two fills: a deep blue that stands off the sea and the night shade at the layer's
+ *  default opacity, and a light green, outlined. Apart in lightness and in form as well as in hue, so
+ *  they read without telling blue from green; the legend's swatches (.map-legend-square) match. */
+export const COVER_WORKED = 'rgb(20, 84, 230)'
+export const COVER_CONFIRMED = 'rgb(56, 232, 120)'
+export const COVER_CONFIRMED_EDGE = 'rgb(6, 78, 38)'
 
 /** Where a POINT lands on the map, or null where the map cannot show it: off the projection, or on
  *  the far side of the Globe (mapGeo `inView`). d3 clips a path at the globe's horizon, but it
@@ -961,6 +974,8 @@ export function MapView({
   flareNoaa = null,
   embedded,
   layersRev = 0,
+  band = null,
+  logTick,
 }: Props) {
   // The roster, CONTENT-keyed. App sends a new array on every 300 ms snapshot whether or not
   // anything was decoded; `placed`, `rxLines`, `selStation` and the draw effect all key on this,
@@ -1001,6 +1016,7 @@ export function MapView({
   const [colorBy, setColorBy] = useState<'need' | 'snr'>(
     () => initialSetup?.colorBy ?? (intent ? INTENT_PRESETS[intent].colorBy : 'need'),
   )
+  const [coverageDim, setCoverageDim] = useState<CoverageDim>(() => initialSetup?.coverage ?? 'grids')
   const [pathMode, setPathMode] = useState<'sp' | 'lp'>('sp')
   // The station hover line, the satellite hover and the path figure give their distances in
   // the operator's units.
@@ -1025,6 +1041,7 @@ export function MapView({
     const saved = loadIntentSetup(intent, dedicatedIntent)
     setKind(flatPick(saved?.map) ?? INTENT_PRESETS[intent].kind)
     setColorBy(saved?.colorBy ?? INTENT_PRESETS[intent].colorBy)
+    setCoverageDim(saved?.coverage ?? 'grids')
     setLayers((L) => layersFromValue(saved?.layers) ?? withIntentPreset(L, intent))
   }
   // A HOST THAT REWROTE THE STORED LAYERS (a Connect layout turning one on: `setIntentMapLayer`) bumps
@@ -1353,10 +1370,10 @@ export function MapView({
     // A host-controlled projection is the host's to store (see the `projection` prop).
     saveIntentSetup(
       setupIntent,
-      projection === undefined ? { map: kind, layers, colorBy } : { layers, colorBy },
+      projection === undefined ? { map: kind, layers, colorBy, coverage: coverageDim } : { layers, colorBy, coverage: coverageDim },
       dedicatedIntent,
     )
-  }, [kind, layers, colorBy, setupIntent, embedded, dedicatedIntent, projection])
+  }, [kind, layers, colorBy, coverageDim, setupIntent, embedded, dedicatedIntent, projection])
 
   // Tell the host, including on mount so a surface restored as full-screen opens with the
   // host's chrome already gone rather than flashing it away a frame later.
@@ -1799,7 +1816,6 @@ export function MapView({
   const cqzonesOn = layers.cqzones.visible
   // Coverage layer flags (declared here so the CQ-zone geometry loads for the coverage layer too).
   const coverageOn = layers.coverage.visible
-  const [coverageDim, setCoverageDim] = useState<'grids' | 'zones'>('grids')
   const needZoneGeo = cqzonesOn || (coverageOn && coverageDim === 'zones')
   useEffect(() => {
     if (!needZoneGeo || cqzones) return
@@ -1847,6 +1863,21 @@ export function MapView({
   }, [coverageOn, coverageDim, workedZones])
   // The worked squares as one shape, rebuilt only when the set changes.
   const coverageGridGeo = useMemo(() => (workedGrids ? gridSquaresShape(workedGrids) : null), [workedGrids])
+  // This band's squares, worked and confirmed: asked of the log only while shown, again on a band
+  // change and after each change to the log (`logTick`). Until a band's answer lands nothing is
+  // filled: never another band's squares.
+  const coverageBand = coverageOn && coverageDim === 'band' ? band?.trim() || null : null
+  const bandSquares = useLogAnswer(coverageBand ? ({ kind: 'gridCoverage', band: coverageBand } as const) : null, logTick)
+  const bandCoverageGeo = useMemo(
+    () =>
+      bandSquares
+        ? {
+            worked: gridSquaresShape(bandSquares.filter((g) => !g.confirmed).map((g) => g.grid)),
+            confirmed: gridSquaresShape(bandSquares.filter((g) => g.confirmed).map((g) => g.grid)),
+          }
+        : null,
+    [bandSquares],
+  )
 
 
   // Draw.
@@ -2223,11 +2254,27 @@ export function MapView({
       // reads at a glance. Behind the layer toggle + opacity; the data is lazy-loaded above.
       if (layers.coverage.visible) {
         ctx.globalAlpha = layers.coverage.opacity
-        ctx.fillStyle = 'rgba(78, 163, 255, 0.5)' // the "worked/confirm" blue from the map legend
+        ctx.fillStyle = COVER_ALL
         if (coverageDim === 'grids' && coverageGridGeo) {
           ctx.beginPath()
           path(coverageGridGeo)
           ctx.fill()
+        } else if (coverageDim === 'band' && bandCoverageGeo) {
+          if (bandCoverageGeo.worked) {
+            ctx.beginPath()
+            path(bandCoverageGeo.worked)
+            ctx.fillStyle = COVER_WORKED
+            ctx.fill()
+          }
+          if (bandCoverageGeo.confirmed) {
+            ctx.beginPath()
+            path(bandCoverageGeo.confirmed)
+            ctx.fillStyle = COVER_CONFIRMED
+            ctx.fill()
+            ctx.strokeStyle = COVER_CONFIRMED_EDGE
+            ctx.lineWidth = 1
+            ctx.stroke()
+          }
         } else if (coverageDim === 'zones' && cqzones && workedZones) {
           for (const f of cqzones) {
             if (!workedZones.has(f.properties.cq_zone_number)) continue
@@ -2239,7 +2286,7 @@ export function MapView({
         ctx.globalAlpha = 1
       }
     }
-    const baseDeps = [kind, w, h, dpr, view, streetView, me, focusLL, theme, colourRoles, mapStyle, reliefReady, basemapRev, stars, layers.relief, layers.coast, layers.states, layers.grid, layers.gridLabels, layers.cqzones, layers.coverage, cqzones, coverageDim, coverageGridGeo, workedZones]
+    const baseDeps = [kind, w, h, dpr, view, streetView, me, focusLL, theme, colourRoles, mapStyle, reliefReady, basemapRev, stars, layers.relief, layers.coast, layers.states, layers.grid, layers.gridLabels, layers.cqzones, layers.coverage, cqzones, coverageDim, coverageGridGeo, bandCoverageGeo, workedZones]
     const cache = baseRef.current
     const base = cache.canvas ?? (cache.canvas = document.createElement('canvas'))
     if (
@@ -3373,7 +3420,7 @@ export function MapView({
     // cssVar memo is emptied at the top of this effect).
     void theme
     void colourRoles
-  }, [me, myQth, myGrid, showQth, kind, streetView, streetScale, devScale, markerScale, stationDots, colorBy, pathMode, outlook, view, size, layers, placed, placedSpots, placedDxped, txLines, rxLines, mufStations, auroraPts, auroraOn, auroraPic, pca, capPic, cqzones, sats, reliefReady, basemapRev, prop, selStation, selectedCall, needByCall, theme, colourRoles, mapStyle, stylePalette, nowMs, skyMs, scrubHour, focusBand, pulseTick, xrayEff, flareActive, flarePulsing, flareHafNow, flareFoot, flareRings, ringLabels, hoverKey, focusSat, placedMyParks, coverageDim, coverageGridGeo, workedZones, aprs, selectedAprs, aprsFadeAfterMin, aprsTtlMin, aprsTick, satFav, satChaseRev, aprsNowSec, aprsTracks, aprsTrailMin, aprsLabels, followAt, focusLL])
+  }, [me, myQth, myGrid, showQth, kind, streetView, streetScale, devScale, markerScale, stationDots, colorBy, pathMode, outlook, view, size, layers, placed, placedSpots, placedDxped, txLines, rxLines, mufStations, auroraPts, auroraOn, auroraPic, pca, capPic, cqzones, sats, reliefReady, basemapRev, prop, selStation, selectedCall, needByCall, theme, colourRoles, mapStyle, stylePalette, nowMs, skyMs, scrubHour, focusBand, pulseTick, xrayEff, flareActive, flarePulsing, flareHafNow, flareFoot, flareRings, ringLabels, hoverKey, focusSat, placedMyParks, coverageDim, coverageGridGeo, bandCoverageGeo, workedZones, aprs, selectedAprs, aprsFadeAfterMin, aprsTtlMin, aprsTick, satFav, satChaseRev, aprsNowSec, aprsTracks, aprsTrailMin, aprsLabels, followAt, focusLL])
 
   // THE SUN + RADIATING ENERGY — the flare layer's animated half, on its own
   // transparent canvas at ~20 fps, mounted ONLY while a flare is active and the
@@ -4262,7 +4309,7 @@ export function MapView({
               {t('map.sats.allHidden', { count: satAllHidden })}
             </div>
           )}
-          {!embedded && <MapLegend />}
+          {!embedded && <MapLegend coverageBand={coverageBand} />}
           {layers.muf.visible && <MufLegend />}
           {/* The APRS map's Layers panel: the same overlay as Connect's, with the layers that mean
               something on a 2 m packet map (APRS_LAYER_CHOICES). */}
@@ -4410,12 +4457,13 @@ export function MapView({
                     <select
                       className="map-coverage-dim"
                       value={coverageDim}
-                      onChange={(e) => setCoverageDim(e.target.value as 'grids' | 'zones')}
+                      onChange={(e) => setCoverageDim(e.target.value as CoverageDim)}
                       title={t('map.coverage.dim.title')}
                       aria-label={t('map.coverage.dim.aria')}
                     >
                       {/* The <option> VALUES are persisted tokens; only these labels are read. */}
                       <option value="grids">{t('map.coverage.dim.grids')}</option>
+                      <option value="band">{t('map.coverage.dim.band')}</option>
                       <option value="zones">{t('map.coverage.dim.zones')}</option>
                     </select>
                   )}

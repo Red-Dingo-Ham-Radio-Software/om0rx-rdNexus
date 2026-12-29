@@ -985,6 +985,8 @@ export function ConnectView({
               flareNoaa={flareNoaa}
               onFullChange={setMapFull}
               layersRev={mapLayersRev}
+              band={rigBand}
+              logTick={activation?.logTick}
             />
             )}
             {streetOffered && (
