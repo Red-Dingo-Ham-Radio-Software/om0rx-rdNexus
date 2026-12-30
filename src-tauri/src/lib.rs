@@ -6696,6 +6696,24 @@ mod logbook_startup_tests {
         }
     }
 
+    /// The window runtime's own errors reach the log, nobody else's do, and never without end.
+    #[test]
+    fn only_the_window_runtimes_errors_are_logged() {
+        use log::Level;
+        assert!(runtime_log::is_wanted(Level::Error, "tauri_runtime_wry"));
+        assert!(runtime_log::is_wanted(Level::Error, "wry::webview2"));
+        assert!(!runtime_log::is_wanted(Level::Warn, "tauri_runtime_wry"));
+        for other in ["wryly", "rustls::conn", "reqwest", "tauri::manager"] {
+            assert!(!runtime_log::is_wanted(Level::Error, other), "{other}");
+        }
+        assert_eq!(runtime_log::line(19, "why").as_deref(), Some("why"));
+        assert_eq!(runtime_log::line(20, "why"), None);
+        let long = runtime_log::line(0, &"é".repeat(900)).expect("a line");
+        assert_eq!(long.chars().count(), 300);
+        let run = body_of(include_str!("lib.rs"), "pub fn run() {");
+        assert!(at(run, "applog::init(") < at(run, "runtime_log::install();"));
+    }
+
     /// An address that cannot be read is reported at once, not waited out.
     #[test]
     fn a_window_address_that_cannot_be_read_is_an_error_at_once() {
@@ -52989,6 +53007,7 @@ pub fn run() {
         ),
     );
     install_panic_logger();
+    runtime_log::install();
     if !the_first_try_has_ended() {
         return;
     }
@@ -55355,7 +55374,7 @@ fn waited_line(
 ///
 /// **Verified against tauri-runtime-wry 2.11.2 and tao 0.35.3, not assumed.** Making a window sends
 /// `Message::CreateWindow`; when WebView2 cannot make its page, the handler only writes the error to
-/// the `log` crate, which nothing here listens to, and Tauri hands back a window all the same. Every later
+/// the `log` crate ([`runtime_log`]), and Tauri hands back a window all the same. Every later
 /// question to it is dropped unanswered, which reads as this error. The event loop is alive, and the
 /// window never comes: asking again is no use.
 const NO_SUCH_WINDOW: &str = "failed to receive message from webview";
@@ -55503,6 +55522,54 @@ fn tried_the_window_again() {
         let why = format!("could not start Nexus again: {why}");
         tempo_core::applog::error("startup", &why);
         show_startup_failure(&why);
+    }
+}
+
+/// The window runtime's errors, in the diagnostic log. It reports them through the `log` crate
+/// only, and nothing listened: a window WebView2 could not make left no reason anywhere.
+mod runtime_log {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    /// At most this many lines a start, and this many characters of each.
+    const LINES: u32 = 20;
+    const LENGTH: usize = 300;
+    static WRITTEN: AtomicU32 = AtomicU32::new(0);
+
+    struct ToTheLog;
+
+    /// Errors only, and only of the runtime that makes the windows: nothing else that uses `log`
+    /// has any business in a file made to be sent to a stranger.
+    pub(super) fn is_wanted(level: log::Level, target: &str) -> bool {
+        level == log::Level::Error
+            && matches!(target.split("::").next(), Some("tauri_runtime_wry" | "wry"))
+    }
+
+    /// The `n`th error's line, counted from 0, or `None` past the limit.
+    pub(super) fn line(n: u32, said: &str) -> Option<String> {
+        (n < LINES).then(|| said.chars().take(LENGTH).collect())
+    }
+
+    impl log::Log for ToTheLog {
+        fn enabled(&self, about: &log::Metadata) -> bool {
+            is_wanted(about.level(), about.target())
+        }
+        fn log(&self, record: &log::Record) {
+            if !self.enabled(record.metadata()) || WRITTEN.load(Ordering::Relaxed) >= LINES {
+                return;
+            }
+            let n = WRITTEN.fetch_add(1, Ordering::Relaxed);
+            if let Some(line) = line(n, &record.args().to_string()) {
+                tempo_core::applog::warn("window", &line);
+            }
+        }
+        fn flush(&self) {}
+    }
+
+    /// Never fails a start: a logger already set stays, and this one then writes nothing.
+    pub(super) fn install() {
+        if log::set_logger(&ToTheLog).is_ok() {
+            log::set_max_level(log::LevelFilter::Error);
+        }
     }
 }
 
