@@ -2820,6 +2820,10 @@ pub(crate) fn run(station: String, typed: Option<Typed>) {
         .manage(crate::remote_window::LanOrigin::default())
         .invoke_handler(move |invoke| routed.handle(invoke, &*local))
         .setup(move |app| {
+            // First, as in the station's launch: no main window, nothing else.
+            if !crate::the_main_window_was_made(app.handle()) {
+                return Ok(());
+            }
             if let Ok(dir) = app.path().resource_dir() {
                 let _ = crate::RESOURCE_DIR.set(dir);
             }
@@ -2909,6 +2913,7 @@ pub(crate) fn run(station: String, typed: Option<Typed>) {
         tauri::RunEvent::Exit => {
             crate::capture_all_window_geometry(handle);
             started_again();
+            crate::tried_the_window_again();
         }
         _ => {}
     });

@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- **rdNexus starts on a busy PC (rdNexus).** Now and then a start stopped with "Nexus could not start", because the window had not yet opened its first page when the program looked. It now waits up to 30 seconds for it.
+- **rdNexus starts on a busy PC (rdNexus).** Now and then a start stopped with "Nexus could not start", because the window had not yet opened its first page when the program looked. It now waits up to a minute for it. When Windows did not make the window at all, rdNexus starts itself again, once. The diagnostic log says when either happened.
 - **Microsoft Store build (rdNexus): Start at sign-in keeps working after a Store update.** In the Store package it is a Windows startup task (Task Manager ▸ Startup apps lists it as rdNexus) instead of a Run entry naming the package's versioned folder, which the next update removed and an uninstall left behind. Turning it on also removes the installer build's own entry, so the two copies never both start, and at every start the switch shows what Windows has. The installer build is unchanged.
 - **Microsoft Store build (rdNexus): Check for updates says the Store keeps rdNexus up to date** and offers no download, which would have installed a second copy beside it.
 - **My coverage (worked) fills the squares you worked (rdNexus), not the whole map.** On the Globe, Flat and Beam maps each worked grid square was drawn as everything around it, so one contact tinted the entire map.

@@ -6577,6 +6577,125 @@ mod logbook_startup_tests {
         assert_eq!(app_address(&found), None);
     }
 
+    /// A launch that waited says so once, with how often, how long and what came of it; one that
+    /// did not wait says nothing.
+    #[test]
+    fn a_launch_that_waited_for_the_page_says_so() {
+        use std::time::Duration;
+        let page = |s: &str| Ok(tauri::Url::parse(s).expect("url"));
+        let there = page("http://tauri.localhost/blank.html");
+        assert_eq!(waited_line(1, Duration::from_millis(3), &there), None);
+        assert_eq!(
+            waited_line(4, Duration::from_millis(152), &there).as_deref(),
+            Some(
+                "waited for the main window, still on about:blank: asked 4 times in 152 ms, then \
+                 it was on its page"
+            )
+        );
+        let still = waited_line(9, Duration::from_secs(60), &page("about:blank")).expect("a line");
+        assert!(still.contains("60000 ms, it is still there"), "{still}");
+        let gone = waited_line(2, Duration::from_millis(50), &Err("no window".into()));
+        assert!(gone
+            .expect("a line")
+            .ends_with("could not be read: no window"));
+    }
+
+    /// ⛔ A MAIN WINDOW THE RUNTIME NEVER MADE IS TRIED ONCE MORE, NOT WAITED FOR: the runtime
+    /// drops every question to it. Never a third time, and only for that answer.
+    #[test]
+    fn a_window_that_was_never_made_is_tried_exactly_once_more() {
+        // As Tauri words it, from the log of the start that failed.
+        let never = || Err("runtime error: failed to receive message from webview".to_string());
+        assert_eq!(window_made(never(), false), WindowMade::TryAgain);
+        assert_eq!(window_made(never(), true), WindowMade::SayWhy);
+        assert_eq!(window_made(Ok(()), false), WindowMade::Yes);
+        assert_eq!(window_made(Ok(()), true), WindowMade::Yes);
+        let other = Err("runtime error: failed to send message to the webview".to_string());
+        assert_eq!(window_made(other, false), WindowMade::Yes);
+    }
+
+    /// ⛔ THE SECOND TRY OPENS NOTHING WHILE THE FIRST STILL RUNS: it waits for that process at the
+    /// very start, and the marker it carries is the first one's id.
+    #[test]
+    fn the_second_try_waits_for_the_first_to_end() {
+        let lib = include_str!("lib.rs");
+        let run = body_of(lib, "pub fn run() {");
+        let waits = at(
+            run,
+            "if !the_first_try_has_ended() {\n        return;\n    }",
+        );
+        for later in [
+            "client_mode::requested()",
+            "converting_elsewhere(",
+            "hold_profile_lock(",
+            "Settings::load(",
+            "start_pskr_feed(",
+            "sync_rotctld(",
+            "build_app(",
+        ] {
+            assert!(waits < at(run, later), "before `{later}`");
+        }
+        let again = body_of(lib, "fn tried_the_window_again(");
+        assert!(again.contains(".env(WINDOW_TRY_ENV, std::process::id().to_string())"));
+        assert!(again.contains(".args(std::env::args_os().skip(1))"));
+    }
+
+    /// Waiting for a process: one that runs is waited for up to the limit, one that ends in time
+    /// is seen to end, and one that is gone needs no wait.
+    #[cfg(windows)]
+    #[test]
+    fn a_process_is_waited_for_until_it_ends() {
+        use std::time::{Duration, Instant};
+        assert!(!process_ended(
+            std::process::id(),
+            Duration::from_millis(30)
+        ));
+        let mut child = tempo_core::process::command("ping")
+            .args(["-n", "2", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("ping");
+        let (pid, started) = (child.id(), Instant::now());
+        assert!(process_ended(pid, Duration::from_secs(20)));
+        assert!(started.elapsed() < Duration::from_secs(20));
+        child.wait().expect("its end");
+        drop(child);
+        assert!(process_ended(pid, Duration::from_millis(30)));
+    }
+
+    /// Both launches, the station's and client mode's, ask for the window before anything else in
+    /// their setup, stop there without one, and start again only as the process ends.
+    #[test]
+    fn both_launches_ask_for_the_main_window_first() {
+        let lib = include_str!("lib.rs");
+        let client = include_str!("client_mode.rs");
+        for (name, setup, run) in [
+            (
+                "station",
+                body_of(lib, "fn build_app("),
+                body_of(lib, "pub fn run() {"),
+            ),
+            (
+                "client",
+                body_of(client, "pub(crate) fn run("),
+                body_of(client, "pub(crate) fn run("),
+            ),
+        ] {
+            let hook = &setup[at(setup, ".setup(move |app| {")..];
+            let asked = at(hook, "the_main_window_was_made(app.handle()) {");
+            assert!(hook[asked..]
+                .lines()
+                .nth(1)
+                .expect("a line")
+                .contains("return Ok(());"));
+            for later in ["window_state::install(", "resource_dir()"] {
+                assert!(asked < at(hook, later), "{name}: before `{later}`");
+            }
+            let exit = at(run, "tauri::RunEvent::Exit =>");
+            assert!(exit < at(run, "tried_the_window_again();"), "{name}");
+        }
+    }
+
     /// An address that cannot be read is reported at once, not waited out.
     #[test]
     fn a_window_address_that_cannot_be_read_is_an_error_at_once() {
@@ -52733,9 +52852,9 @@ fn show_startup_failure(reason: &str) {
     let body = format!(
         "Nexus could not start.\n\n\
          {reason}\n\n\
-         This is almost always the Microsoft Edge WebView2 runtime, which Nexus uses to draw \
-         its window.\n\n\
-         To repair it:\n\
+         The computer may have been too busy. Wait a moment, then start Nexus again.\n\n\
+         If it happens again, the Microsoft Edge WebView2 runtime, which Nexus uses to draw its \
+         window, may need a repair:\n\
          1. Open Settings \u{25b8} Apps \u{25b8} Installed apps\n\
          2. Find \"Microsoft Edge WebView2 Runtime\"\n\
          3. Choose Modify \u{25b8} Repair, then start Nexus again.\n\n\
@@ -52870,6 +52989,9 @@ pub fn run() {
         ),
     );
     install_panic_logger();
+    if !the_first_try_has_ended() {
+        return;
+    }
     // The OpenMP runtime the FT8 decoder's threads run on (libtempo links it statically): checked
     // once, off the startup path, so a broken runtime is named in this log rather than showing
     // up as decodes that never arrive.
@@ -53472,6 +53594,7 @@ pub fn run() {
             tauri::RunEvent::Exit => {
                 quit_cleanup(app_handle);
                 client_mode::started_again();
+                tried_the_window_again();
             }
             _ => {}
         }
@@ -55171,7 +55294,10 @@ fn finish_launch_or_say_why(handle: tauri::AppHandle, d: BuildDeps, rest: Launch
 
 /// How long the launch waits for the main window to reach the page it waits on, and how often it
 /// asks. Only a webview that is still starting uses any of it.
-const WAITING_PAGE_LIMIT: std::time::Duration = std::time::Duration::from_secs(30);
+///
+/// Counted from the launch's second half, when the window exists ([`the_main_window_was_made`]).
+/// On a PC kept busy on purpose the page came up to 19 seconds after the window.
+const WAITING_PAGE_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
 const WAITING_PAGE_ASK_EVERY: std::time::Duration = std::time::Duration::from_millis(50);
 
 /// Send the main window from the page it waits on to the app, and hand it back.
@@ -55185,14 +55311,199 @@ fn send_main_window_to_the_app<R: tauri::Runtime>(
     let main = handle
         .get_webview_window("main")
         .ok_or("there is no main window")?;
+    let started = std::time::Instant::now();
+    let mut asked = 0;
     let waiting = waiting_address(
-        || main.url().map_err(|e| e.to_string()),
+        || {
+            asked += 1;
+            main.url().map_err(|e| e.to_string())
+        },
         WAITING_PAGE_LIMIT,
         WAITING_PAGE_ASK_EVERY,
-    )?;
+    );
+    if let Some(line) = waited_line(asked, started.elapsed(), &waiting) {
+        tempo_core::applog::info("startup", &line);
+    }
+    let waiting = waiting?;
     let app = app_address(&waiting).ok_or_else(|| format!("no app address beside {waiting}"))?;
     main.navigate(app).map_err(|e| e.to_string())?;
     Ok(main)
+}
+
+/// The one line a launch that had to wait for the main window's page writes in the log: how often
+/// it asked, for how long, and what came of it. `None` when the first answer was the page.
+fn waited_line(
+    asked: u32,
+    took: std::time::Duration,
+    found: &Result<tauri::Url, String>,
+) -> Option<String> {
+    if asked < 2 {
+        return None;
+    }
+    let end = match found {
+        Ok(url) if url.as_str() == "about:blank" => "it is still there".to_string(),
+        Ok(_) => "then it was on its page".to_string(),
+        Err(why) => format!("then its address could not be read: {why}"),
+    };
+    Some(format!(
+        "waited for the main window, still on about:blank: asked {asked} times in {} ms, {end}",
+        took.as_millis()
+    ))
+}
+
+/// What the runtime answers about a window it does not have.
+///
+/// **Verified against tauri-runtime-wry 2.11.2 and tao 0.35.3, not assumed.** Making a window sends
+/// `Message::CreateWindow`; when WebView2 cannot make its page, the handler only writes the error to
+/// the `log` crate, which nothing here listens to, and Tauri hands back a window all the same. Every later
+/// question to it is dropped unanswered, which reads as this error. The event loop is alive, and the
+/// window never comes: asking again is no use.
+const NO_SUCH_WINDOW: &str = "failed to receive message from webview";
+
+/// In the environment of the Nexus started again because its predecessor's main window was never
+/// made: that predecessor's process id. Whatever it holds, a Nexus that has it is the last try.
+const WINDOW_TRY_ENV: &str = "XNEXUS_WINDOW_TRIED_BY";
+
+/// This Nexus is that last try ([`the_first_try_has_ended`]).
+static WINDOW_TRIED_BEFORE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// How long the second try waits for the first to end. Its quit is bounded well below this.
+const FIRST_TRY_ENDS_WITHIN: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// At the very start of a launch: when this Nexus is the second try, waits until the first has
+/// ended. ⛔ Before anything is opened: the first had its feeds logged in and the rotator's daemon
+/// up, and two at once would share them, the profile and the WebView2 folder. `false` when it
+/// would not end: this launch then stops, having said so.
+fn the_first_try_has_ended() -> bool {
+    let Some(first) = std::env::var_os(WINDOW_TRY_ENV) else {
+        return true;
+    };
+    WINDOW_TRIED_BEFORE.store(true, std::sync::atomic::Ordering::SeqCst);
+    // Not for the daemons and restarts of this run: a later restart gets a second try of its own.
+    #[cfg(windows)]
+    std::env::remove_var(WINDOW_TRY_ENV);
+    let first = first.to_str().and_then(|pid| pid.parse().ok());
+    if first.is_none_or(|pid| process_ended(pid, FIRST_TRY_ENDS_WITHIN)) {
+        tempo_core::applog::info("startup", "second try at the main window");
+        return true;
+    }
+    let why = "the Nexus that is starting it again did not end";
+    tempo_core::applog::error("startup", why);
+    show_startup_failure(why);
+    false
+}
+
+/// Whether process `pid` has ended, waiting up to `within` for it.
+#[cfg(windows)]
+fn process_ended(pid: u32, within: std::time::Duration) -> bool {
+    use std::ffi::c_void;
+    extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
+        fn WaitForSingleObject(handle: *mut c_void, ms: u32) -> u32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+    const SYNCHRONIZE: u32 = 0x0010_0000;
+    const WAIT_OBJECT_0: u32 = 0;
+    // SAFETY: plain Win32 calls; the handle is checked, used here only, and closed once.
+    unsafe {
+        let process = OpenProcess(SYNCHRONIZE, 0, pid);
+        if process.is_null() {
+            return true; // no such process any more
+        }
+        let ended = WaitForSingleObject(process, within.as_millis() as u32) == WAIT_OBJECT_0;
+        CloseHandle(process);
+        ended
+    }
+}
+
+/// Only WebView2 leaves a window unmade this way.
+#[cfg(not(windows))]
+fn process_ended(_pid: u32, _within: std::time::Duration) -> bool {
+    true
+}
+
+/// Nexus is to be started again once this one has quit ([`tried_the_window_again`]).
+static TRY_THE_WINDOW_AGAIN: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// What a launch does about its main window, from the runtime's answer about it.
+#[derive(Debug, PartialEq, Eq)]
+enum WindowMade {
+    /// It is there, on whatever page.
+    Yes,
+    /// It was never made: start Nexus again.
+    TryAgain,
+    /// It was never made this time either: say so.
+    SayWhy,
+}
+
+fn window_made(answer: Result<(), String>, tried_before: bool) -> WindowMade {
+    match answer {
+        Err(why) if why.contains(NO_SUCH_WINDOW) && tried_before => WindowMade::SayWhy,
+        Err(why) if why.contains(NO_SUCH_WINDOW) => WindowMade::TryAgain,
+        // Any other error is about a window that exists; `send_main_window_to_the_app` reports it.
+        _ => WindowMade::Yes,
+    }
+}
+
+/// Whether the runtime really made the main window — asked first in the setup hook, on the UI
+/// thread, where the runtime answers at once. On a PC too busy for WebView2 it may not have.
+///
+/// When it did not, the radio, the sound cards and the logbook are still untouched (the launch's
+/// second half opens them): Nexus quits as it always does and starts itself again, EXACTLY once,
+/// for a computer without a working WebView2 would otherwise start for ever. The second time it
+/// says why, as a start that failed always did. Either way the caller stops there.
+fn the_main_window_was_made<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> bool {
+    use tauri::Manager;
+    let answer = match app.get_webview_window("main") {
+        Some(main) => main.url().map(|_| ()).map_err(|e| e.to_string()),
+        None => Err(NO_SUCH_WINDOW.to_string()),
+    };
+    let tried_before = WINDOW_TRIED_BEFORE.load(std::sync::atomic::Ordering::SeqCst);
+    match window_made(answer, tried_before) {
+        WindowMade::Yes => true,
+        WindowMade::TryAgain => {
+            tempo_core::applog::warn(
+                "startup",
+                "the main window was not made: starting Nexus again, once",
+            );
+            TRY_THE_WINDOW_AGAIN.store(true, std::sync::atomic::Ordering::SeqCst);
+            app.exit(0);
+            false
+        }
+        WindowMade::SayWhy => {
+            let why = "the main window could not be made, at the second try either";
+            tempo_core::applog::error("startup", why);
+            show_startup_failure(why);
+            app.exit(1);
+            false
+        }
+    }
+}
+
+/// As the process ends: starts Nexus again, with the arguments, folder and environment it was
+/// given, when its main window was never made ([`the_main_window_was_made`]). The new one waits
+/// for this one to end ([`the_first_try_has_ended`]).
+fn tried_the_window_again() {
+    if !TRY_THE_WINDOW_AGAIN.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let started = std::env::current_exe()
+        .map_err(|e| e.to_string())
+        .and_then(|exe| {
+            tempo_core::process::command(exe)
+                .args(std::env::args_os().skip(1))
+                .env(WINDOW_TRY_ENV, std::process::id().to_string())
+                .spawn()
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        });
+    if let Err(why) = started {
+        let why = format!("could not start Nexus again: {why}");
+        tempo_core::applog::error("startup", &why);
+        show_startup_failure(&why);
+    }
 }
 
 /// The address `read` gives once the window has left `about:blank`, where WebView2 leaves it until
@@ -56047,6 +56358,11 @@ fn build_app(d: BuildDeps) -> tauri::Result<tauri::App> {
             // (`finish_launch`), which swaps the splash for the main window once the logbook is
             // attached.
             use tauri::Manager;
+            // ⛔ FIRST: is there a main window at all? Without one the rest of the launch — the
+            // logbook, the radio, the sound cards — does not start.
+            if !the_main_window_was_made(app.handle()) {
+                return Ok(());
+            }
             // Capture the bundled-resource dir FIRST: it is the only handle-derived path
             // the TLE seed loader can use, and the first satellite/Now-Bar poll may arrive
             // the moment setup returns. See RESOURCE_DIR / `tle_seed_path`.

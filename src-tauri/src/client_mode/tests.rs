@@ -891,6 +891,8 @@ const MAY_REACH: &[&str] = &[
     "crate::write_json_atomic",
     "crate::active_profile",
     "crate::send_main_window_to_the_app",
+    "crate::the_main_window_was_made",
+    "crate::tried_the_window_again",
     "crate::app_commands",
     "crate::context",
     "crate::BetaUpdateState",
