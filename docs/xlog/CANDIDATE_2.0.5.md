@@ -4,7 +4,8 @@ Source: `main` at 2.0.4 (`4d4c1316b`), one code commit: "fix(start): try once mo
 Upstream base unchanged (kd9taw/Nexus v1.25.0-beta.2, `21f743404`). Identity unchanged, so an installed 2.0.3 keeps its
 logbook and settings.
 
-**Packaged for Windows on 2026-12-30**, see below. Windows only for now; macOS and Linux stay on 2.0.0.
+**Packaged for Windows on 2026-12-30 and published on 2026-12-31**, see below. Windows only for now; macOS and Linux
+stay on 2.0.0.
 
 ## Why 2.0.4 was never released
 
@@ -44,6 +45,14 @@ cannot help.
 - **Installer:** `rdNexus_2.0.5_x64-setup.exe`, 357,781,614 bytes, SHA-256
   `963e0ed09acc861ac7fe2f84b86ec00a797e124714d04742dc12bd5fa62bb469`; not code-signed. It matches the build receipt, and
   the audit passed. Receipt, guard evidence and audit are on the Windows PC, not copied here.
+
+## Release (2026-12-31)
+
+- **Published:** 2026-12-31 18:08:19 UTC, rdSuite release `rdNexus-2.0.5`
+  (https://github.com/Red-Dingo-Ham-Radio-Software/rdSuite/releases/tag/rdNexus-2.0.5) with `SHA256SUMS` and
+  `PROVENANCE.json`, not marked "Latest"; rdSuite `main` `fc8402b`.
+- **Checked after publishing:** the public download, made without signing in, has the size and SHA-256 above.
+- **Website:** not part of this release step; not checked here.
 
 ## Checked on the Windows PC (30 and 31 December 2026)
 
